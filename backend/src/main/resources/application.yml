@@ -1,0 +1,82 @@
+# Values without a default are required: the application refuses to start when one is missing.
+spring:
+  application.name: queueless
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_APP_USER}
+    password: ${DB_APP_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      # A request must never hang behind a stuck row lock.
+      connection-init-sql: SET lock_timeout = '3s'
+      data-source-properties:
+        # Constraint errors quote the offending row, such as an email address. Keep that out of the logs.
+        logServerErrorDetail: false
+  flyway:
+    # Migrations run as the table owner. The application user owns nothing, so it cannot switch off row-level security.
+    user: ${DB_OWNER_USER}
+    password: ${DB_OWNER_PASSWORD}
+    placeholders:
+      appRole: ${DB_APP_USER}
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  data.redis:
+    host: ${REDIS_HOST}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
+    timeout: 500ms
+    connect-timeout: 500ms
+  data.redis.repositories.enabled: false
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:true}
+      mail.smtp.starttls.required: ${SMTP_STARTTLS:true}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  # Set to "native" only behind a proxy that overwrites X-Forwarded-For, such as the bundled nginx.
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
+
+management:
+  endpoints.web.exposure.include: health
+  endpoint.health.probes.enabled: true
+  health:
+    # Neither outage stops the application from serving requests.
+    redis.enabled: false
+    mail.enabled: false
+
+springdoc:
+  api-docs.enabled: ${API_DOCS_ENABLED:false}
+  swagger-ui.enabled: ${API_DOCS_ENABLED:false}
+
+queueless:
+  security:
+    jwt-secret: ${JWT_SECRET}
+    access-token-ttl: 10m
+    refresh-token-ttl: 7d
+    session-max-age: 30d
+    refresh-reuse-grace: 10s
+    cookie-secure: ${COOKIE_SECURE:true}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+  bootstrap-admin:
+    email: ${BOOTSTRAP_ADMIN_EMAIL:}
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+  mail:
+    # capture: write each message to a file and send nothing. smtp: send through the server above.
+    mode: ${MAIL_MODE:capture}
+    from: ${MAIL_FROM:no-reply@queueless.local}
+    capture-directory: ${MAIL_CAPTURE_DIR:var/mail}
+  public-url: ${PUBLIC_URL}
+
+logging.pattern.level: "%5p [%X{requestId:-}]"
