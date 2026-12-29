@@ -30,6 +30,7 @@ import com.queueless.doctor.api.DoctorDirectory;
 import com.queueless.doctor.api.DoctorDirectory.DoctorInfo;
 import com.queueless.patient.api.PatientDirectory;
 import com.queueless.patient.api.PatientDirectory.PatientInfo;
+import com.queueless.queue.api.CheckIns;
 import com.queueless.shared.error.BusinessException;
 import com.queueless.shared.error.ErrorCode;
 import com.queueless.shared.security.CurrentUser;
@@ -49,19 +50,21 @@ public class AppointmentService {
     private final DoctorDirectory doctors;
     private final DepartmentDirectory departments;
     private final BranchDirectory branches;
+    private final CheckIns line;
     private final AuditRecorder audit;
     private final RateLimiter limiter;
     private final Clock clock;
 
     AppointmentService(AppointmentRepository appointments, BookingCalendar calendar, PatientDirectory patients,
                        DoctorDirectory doctors, DepartmentDirectory departments, BranchDirectory branches,
-                       AuditRecorder audit, RateLimiter limiter, Clock clock) {
+                       CheckIns line, AuditRecorder audit, RateLimiter limiter, Clock clock) {
         this.appointments = appointments;
         this.calendar = calendar;
         this.patients = patients;
         this.doctors = doctors;
         this.departments = departments;
         this.branches = branches;
+        this.line = line;
         this.audit = audit;
         this.limiter = limiter;
         this.clock = clock;
@@ -117,6 +120,7 @@ public class AppointmentService {
         return view(user, saved);
     }
 
+    /** The appointment and the token change together or not at all. */
     @PreAuthorize("hasAuthority('APPOINTMENT_MANAGE')")
     public AppointmentView checkIn(CurrentUser user, UUID id) {
         Appointment appointment = locked(user, id);
@@ -126,6 +130,9 @@ public class AppointmentService {
             throw new BusinessException(ErrorCode.RULE_VIOLATED, "Patients can check in only on the day of the visit.");
         }
         appointment.checkIn(now);
+        appointments.saveAndFlush(appointment);
+        line.arrive(user.userId(), new CheckIns.BookedVisit(id, appointment.getPatientId(), appointment.getDoctorId(),
+                appointment.getDepartmentId(), appointment.getConsultationTypeId(), appointment.getStartsAt()));
         return saved(user, appointment, "APPOINTMENT_CHECKED_IN");
     }
 

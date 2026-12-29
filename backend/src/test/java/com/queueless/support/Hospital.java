@@ -66,6 +66,16 @@ public class Hospital {
                 .query(UUID.class).single();
     }
 
+    /** Pass no doctor for a queue any doctor of the department serves. */
+    public UUID addQueue(UUID doctorId, String code) {
+        UUID queueId = db.sql("""
+                INSERT INTO queue (organization_id, branch_id, department_id, doctor_id, name, code, allows_remote_join)
+                VALUES (?, ?, ?, ?, ?, ?, true) RETURNING id
+                """).params(id, branch, department, doctorId, "Queue " + code, code).query(UUID.class).single();
+        db.sql("INSERT INTO queue_policy (organization_id, queue_id) VALUES (?, ?)").params(id, queueId).update();
+        return queueId;
+    }
+
     public Browser as(String role) throws Exception {
         boolean wholeHospital = role.equals("HOSPITAL_ADMIN") || role.equals("PATIENT");
         String email = IntegrationTest.uniqueEmail();

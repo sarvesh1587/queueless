@@ -1,6 +1,7 @@
 package com.queueless.appointment.persistence;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -36,6 +37,13 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
             order by a.startsAt, a.id
             """)
     List<Appointment> findOfDay(UUID branchId, Instant from, Instant to, UUID doctorId);
+
+    @Query("""
+            select a from Appointment a
+            where a.doctorId in :doctorIds and a.startsAt >= :from and a.startsAt < :to
+              and a.status in ('BOOKED', 'CONFIRMED')
+            """)
+    List<Appointment> findExpected(Collection<UUID> doctorIds, Instant from, Instant to);
 
     @Query("select a from Appointment a where a.patientId = :patientId order by a.startsAt desc limit 100")
     List<Appointment> findOfPatient(UUID patientId);

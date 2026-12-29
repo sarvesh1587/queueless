@@ -10,6 +10,68 @@
     "description" : "Generated server url"
   } ],
   "paths" : {
+    "/api/v1/queues/{id}/policy" : {
+      "get" : {
+        "tags" : [ "queue-controller" ],
+        "operationId" : "policy",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PolicyBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "queue-controller" ],
+        "operationId" : "changePolicy",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PolicyBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PolicyBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/platform/settings" : {
       "get" : {
         "tags" : [ "organization-controller" ],
@@ -178,6 +240,353 @@
         }
       }
     },
+    "/api/v1/tokens/{id}/urgency" : {
+      "post" : {
+        "tags" : [ "token-controller" ],
+        "operationId" : "urgency",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UrgencyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{id}/start" : {
+      "post" : {
+        "tags" : [ "token-controller" ],
+        "operationId" : "start",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{id}/skip" : {
+      "post" : {
+        "tags" : [ "token-controller" ],
+        "operationId" : "skip",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{id}/release" : {
+      "post" : {
+        "tags" : [ "token-controller" ],
+        "operationId" : "release",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{id}/recall" : {
+      "post" : {
+        "tags" : [ "token-controller" ],
+        "operationId" : "recall",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{id}/reassign" : {
+      "post" : {
+        "tags" : [ "token-controller" ],
+        "operationId" : "reassign",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReassignRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{id}/no-show" : {
+      "post" : {
+        "tags" : [ "token-controller" ],
+        "operationId" : "noShow",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{id}/hold" : {
+      "post" : {
+        "tags" : [ "token-controller" ],
+        "operationId" : "hold",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReasonRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{id}/complete" : {
+      "post" : {
+        "tags" : [ "token-controller" ],
+        "operationId" : "complete",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{id}/cancel" : {
+      "post" : {
+        "tags" : [ "token-controller" ],
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReasonRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{id}/call" : {
+      "post" : {
+        "tags" : [ "token-controller" ],
+        "operationId" : "call",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CallRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/staff" : {
       "get" : {
         "tags" : [ "staff-controller" ],
@@ -241,6 +650,211 @@
         "responses" : {
           "202" : {
             "description" : "Accepted"
+          }
+        }
+      }
+    },
+    "/api/v1/queues" : {
+      "get" : {
+        "tags" : [ "queue-controller" ],
+        "operationId" : "list_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/QueueResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "queue-controller" ],
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateQueueRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QueueResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/queues/{id}/tokens" : {
+      "post" : {
+        "tags" : [ "token-controller" ],
+        "operationId" : "walkIn",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WalkInRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/queues/{id}/resume" : {
+      "post" : {
+        "tags" : [ "queue-controller" ],
+        "operationId" : "resume",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/queues/{id}/pause" : {
+      "post" : {
+        "tags" : [ "queue-controller" ],
+        "operationId" : "pause",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PauseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/queues/{id}/close" : {
+      "post" : {
+        "tags" : [ "queue-controller" ],
+        "operationId" : "close",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/queues/{id}/call-next" : {
+      "post" : {
+        "tags" : [ "token-controller" ],
+        "operationId" : "callNext",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CallRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -368,6 +982,111 @@
         }
       }
     },
+    "/api/v1/me/tokens" : {
+      "get" : {
+        "tags" : [ "my-queue-controller" ],
+        "operationId" : "active",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MyToken"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "my-queue-controller" ],
+        "operationId" : "join",
+        "parameters" : [ {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JoinRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/tokens/{id}/leave" : {
+      "post" : {
+        "tags" : [ "my-queue-controller" ],
+        "operationId" : "leave",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/me/tokens/{id}/feedback" : {
+      "post" : {
+        "tags" : [ "my-queue-controller" ],
+        "operationId" : "feedback",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FeedbackRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/me/patient-links" : {
       "post" : {
         "tags" : [ "patient-controller" ],
@@ -434,7 +1153,7 @@
     "/api/v1/doctors" : {
       "get" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "list_1",
+        "operationId" : "list_2",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -453,7 +1172,7 @@
       },
       "post" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "create",
+        "operationId" : "create_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -543,10 +1262,57 @@
         }
       }
     },
+    "/api/v1/displays" : {
+      "get" : {
+        "tags" : [ "room-controller" ],
+        "operationId" : "displays",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Screen"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "room-controller" ],
+        "operationId" : "addDisplay",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddDisplayRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DisplayKeyResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/departments" : {
       "get" : {
         "tags" : [ "department-controller" ],
-        "operationId" : "list_2",
+        "operationId" : "list_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -565,7 +1331,7 @@
       },
       "post" : {
         "tags" : [ "department-controller" ],
-        "operationId" : "create_1",
+        "operationId" : "create_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -583,6 +1349,80 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/DepartmentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/counters" : {
+      "get" : {
+        "tags" : [ "room-controller" ],
+        "operationId" : "list_4",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RoomResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "room-controller" ],
+        "operationId" : "add_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddRoomRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoomResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/counters/{id}/take" : {
+      "post" : {
+        "tags" : [ "room-controller" ],
+        "operationId" : "take",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoomResponse"
                 }
               }
             }
@@ -640,7 +1480,7 @@
     "/api/v1/branches" : {
       "get" : {
         "tags" : [ "branch-controller" ],
-        "operationId" : "list_3",
+        "operationId" : "list_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -659,7 +1499,7 @@
       },
       "post" : {
         "tags" : [ "branch-controller" ],
-        "operationId" : "create_2",
+        "operationId" : "create_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1043,7 +1883,7 @@
     "/api/v1/appointments/{id}/cancel" : {
       "post" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "cancel",
+        "operationId" : "cancel_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1073,6 +1913,55 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/announcements" : {
+      "get" : {
+        "tags" : [ "room-controller" ],
+        "operationId" : "announcements",
+        "parameters" : [ {
+          "name" : "branchId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AnnouncementResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "room-controller" ],
+        "operationId" : "announce",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnnouncementRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         }
       }
@@ -1125,6 +2014,43 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/StaffResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/queues/{id}" : {
+      "patch" : {
+        "tags" : [ "queue-controller" ],
+        "operationId" : "update_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateQueueRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QueueResponse"
                 }
               }
             }
@@ -1234,7 +2160,7 @@
       },
       "patch" : {
         "tags" : [ "patient-controller" ],
-        "operationId" : "update_1",
+        "operationId" : "update_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1287,7 +2213,7 @@
       },
       "patch" : {
         "tags" : [ "me-controller" ],
-        "operationId" : "update_2",
+        "operationId" : "update_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1315,7 +2241,7 @@
     "/api/v1/doctors/{id}" : {
       "patch" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "update_3",
+        "operationId" : "update_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1352,7 +2278,7 @@
     "/api/v1/departments/{id}" : {
       "patch" : {
         "tags" : [ "department-controller" ],
-        "operationId" : "update_4",
+        "operationId" : "update_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1379,6 +2305,43 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/DepartmentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/counters/{id}" : {
+      "patch" : {
+        "tags" : [ "room-controller" ],
+        "operationId" : "update_6",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateRoomRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoomResponse"
                 }
               }
             }
@@ -1451,7 +2414,7 @@
       },
       "patch" : {
         "tags" : [ "branch-controller" ],
-        "operationId" : "update_5",
+        "operationId" : "update_7",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1478,6 +2441,36 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/BranchResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{id}/history" : {
+      "get" : {
+        "tags" : [ "queue-controller" ],
+        "operationId" : "history",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TokenHistoryResponse"
+                  }
                 }
               }
             }
@@ -1531,6 +2524,89 @@
         }
       }
     },
+    "/api/v1/queues/{id}/live" : {
+      "get" : {
+        "tags" : [ "queue-controller" ],
+        "operationId" : "liveQueue",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QueueSnapshot"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/queues/live" : {
+      "get" : {
+        "tags" : [ "queue-controller" ],
+        "operationId" : "live",
+        "parameters" : [ {
+          "name" : "branchId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/QueueSnapshot"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/displays/{key}" : {
+      "get" : {
+        "tags" : [ "room-controller" ],
+        "operationId" : "show",
+        "parameters" : [ {
+          "name" : "key",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Board"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/platform/users" : {
       "get" : {
         "tags" : [ "staff-controller" ],
@@ -1564,7 +2640,7 @@
     "/api/v1/platform/organizations" : {
       "get" : {
         "tags" : [ "organization-controller" ],
-        "operationId" : "list_4",
+        "operationId" : "list_6",
         "parameters" : [ {
           "name" : "status",
           "in" : "query",
@@ -1639,6 +2715,48 @@
         }
       }
     },
+    "/api/v1/me/visits" : {
+      "get" : {
+        "tags" : [ "my-queue-controller" ],
+        "operationId" : "visits",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PastVisit"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/queues" : {
+      "get" : {
+        "tags" : [ "my-queue-controller" ],
+        "operationId" : "joinable",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/JoinableQueue"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/appointments" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
@@ -1681,10 +2799,28 @@
         }
       }
     },
+    "/api/v1/doctors/me/summary" : {
+      "get" : {
+        "tags" : [ "queue-controller" ],
+        "operationId" : "myDay",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DoctorDayResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/directory/organizations" : {
       "get" : {
         "tags" : [ "directory-controller" ],
-        "operationId" : "list_5",
+        "operationId" : "list_7",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -1742,7 +2878,7 @@
     "/api/v1/audit-logs" : {
       "get" : {
         "tags" : [ "audit-controller" ],
-        "operationId" : "list_6",
+        "operationId" : "list_8",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -1857,6 +2993,26 @@
         }
       }
     },
+    "/api/v1/displays/{id}" : {
+      "delete" : {
+        "tags" : [ "room-controller" ],
+        "operationId" : "switchOffDisplay",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/branches/{id}/holidays/{holidayId}" : {
       "delete" : {
         "tags" : [ "branch-controller" ],
@@ -1884,10 +3040,105 @@
           }
         }
       }
+    },
+    "/api/v1/announcements/{id}" : {
+      "delete" : {
+        "tags" : [ "room-controller" ],
+        "operationId" : "removeAnnouncement",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
     }
   },
   "components" : {
     "schemas" : {
+      "PolicyBody" : {
+        "type" : "object",
+        "properties" : {
+          "appointmentBonus" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 240,
+            "minimum" : 0
+          },
+          "priorityBonus" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 240,
+            "minimum" : 0
+          },
+          "urgentBonus" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 240,
+            "minimum" : 0
+          },
+          "returningBonus" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 240,
+            "minimum" : 0
+          },
+          "maxBonus" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 480,
+            "minimum" : 0
+          },
+          "agingAfterMinutes" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 480,
+            "minimum" : 0
+          },
+          "agingFactor" : {
+            "type" : "number",
+            "maximum" : 10,
+            "minimum" : 0.1
+          },
+          "streakLimit" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 20,
+            "minimum" : 1
+          },
+          "streakWaitMinutes" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 240,
+            "minimum" : 0
+          },
+          "graceMinutes" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 120,
+            "minimum" : 0
+          },
+          "urgentAlertMinutes" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 240,
+            "minimum" : 1
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "agingAfterMinutes", "agingFactor", "appointmentBonus", "graceMinutes", "maxBonus", "priorityBonus", "returningBonus", "streakLimit", "streakWaitMinutes", "urgentAlertMinutes", "urgentBonus", "version" ]
+      },
       "PlatformSettingsBody" : {
         "type" : "object",
         "properties" : {
@@ -1995,6 +3246,87 @@
         },
         "required" : [ "days" ]
       },
+      "UrgencyRequest" : {
+        "type" : "object",
+        "properties" : {
+          "urgency" : {
+            "type" : "string",
+            "enum" : [ "ROUTINE", "PRIORITY", "URGENT", "EMERGENCY" ]
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "urgency" ]
+      },
+      "TokenResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "queueId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "WAITING", "CALLED", "IN_SERVICE", "ON_HOLD", "SKIPPED", "COMPLETED", "CANCELLED", "NO_SHOW" ]
+          }
+        },
+        "required" : [ "code", "id", "queueId", "status" ]
+      },
+      "ReassignRequest" : {
+        "type" : "object",
+        "properties" : {
+          "queueId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "queueId" ]
+      },
+      "ReasonRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        }
+      },
+      "CallRequest" : {
+        "type" : "object",
+        "properties" : {
+          "doctorId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Needed only when reception calls for a shared queue"
+          },
+          "counterId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Leave out to use the room the doctor sits in"
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        }
+      },
       "AddStaffRequest" : {
         "type" : "object",
         "properties" : {
@@ -2063,6 +3395,100 @@
           }
         },
         "required" : [ "canSetUrgency", "email", "fullName", "id", "role", "userId" ]
+      },
+      "CreateQueueRequest" : {
+        "type" : "object",
+        "properties" : {
+          "departmentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "doctorId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Empty for a queue any doctor serves"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 2
+          },
+          "code" : {
+            "type" : "string",
+            "pattern" : "[A-Z0-9]{1,4}"
+          },
+          "allowsRemoteJoin" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "allowsRemoteJoin", "code", "departmentId", "name" ]
+      },
+      "QueueResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "departmentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "doctorId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "allowsRemoteJoin" : {
+            "type" : "boolean"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active", "allowsRemoteJoin", "branchId", "code", "departmentId", "id", "name", "version" ]
+      },
+      "WalkInRequest" : {
+        "type" : "object",
+        "properties" : {
+          "patientId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "consultationTypeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "urgency" : {
+            "type" : "string",
+            "description" : "Anything but ROUTINE needs the permission to record urgency",
+            "enum" : [ "ROUTINE", "PRIORITY", "URGENT", "EMERGENCY" ]
+          }
+        },
+        "required" : [ "patientId" ]
+      },
+      "PauseRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        }
       },
       "RegisterPatientRequest" : {
         "type" : "object",
@@ -2158,6 +3584,33 @@
           }
         },
         "required" : [ "contactName", "email", "hospitalName" ]
+      },
+      "JoinRequest" : {
+        "type" : "object",
+        "properties" : {
+          "queueId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "queueId" ]
+      },
+      "FeedbackRequest" : {
+        "type" : "object",
+        "properties" : {
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 1
+          },
+          "comment" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "rating" ]
       },
       "LinkPatientRequest" : {
         "type" : "object",
@@ -2296,6 +3749,41 @@
         },
         "required" : [ "endsAt", "id", "startsAt" ]
       },
+      "AddDisplayRequest" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 2
+          },
+          "queueIds" : {
+            "type" : "array",
+            "description" : "Empty for every queue of the branch",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "maxItems" : 50,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "branchId", "name", "queueIds" ]
+      },
+      "DisplayKeyResponse" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string",
+            "description" : "Shown only once"
+          }
+        },
+        "required" : [ "key" ]
+      },
       "CreateDepartmentRequest" : {
         "type" : "object",
         "properties" : {
@@ -2351,6 +3839,53 @@
           }
         },
         "required" : [ "active", "branchId", "code", "id", "name", "noShowAfterMinutes", "version" ]
+      },
+      "AddRoomRequest" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "currentDoctorId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "branchId", "name" ]
+      },
+      "RoomResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "currentDoctorId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active", "branchId", "id", "name", "version" ]
       },
       "CreateConsultationTypeRequest" : {
         "type" : "object",
@@ -2683,6 +4218,27 @@
           }
         }
       },
+      "AnnouncementRequest" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "message" : {
+            "type" : "string",
+            "maxLength" : 280,
+            "minLength" : 2
+          },
+          "minutes" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 1440,
+            "minimum" : 5
+          }
+        },
+        "required" : [ "branchId", "message", "minutes" ]
+      },
       "UrgencyRightRequest" : {
         "type" : "object",
         "properties" : {
@@ -2691,6 +4247,27 @@
           }
         },
         "required" : [ "canSetUrgency" ]
+      },
+      "UpdateQueueRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 2
+          },
+          "allowsRemoteJoin" : {
+            "type" : "boolean"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active", "allowsRemoteJoin", "name", "version" ]
       },
       "AccountStatusRequest" : {
         "type" : "object",
@@ -2932,6 +4509,28 @@
         },
         "required" : [ "active", "name", "noShowAfterMinutes", "version" ]
       },
+      "UpdateRoomRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "currentDoctorId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active", "name", "version" ]
+      },
       "UpdateConsultationTypeRequest" : {
         "type" : "object",
         "properties" : {
@@ -2984,6 +4583,29 @@
         },
         "required" : [ "active", "name", "timezone", "version" ]
       },
+      "TokenHistoryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "WAITING", "CALLED", "IN_SERVICE", "ON_HOLD", "SKIPPED", "COMPLETED", "CANCELLED", "NO_SHOW" ]
+          },
+          "actor" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "at", "status", "type" ]
+      },
       "SlotResponse" : {
         "type" : "object",
         "properties" : {
@@ -2997,6 +4619,282 @@
           }
         },
         "required" : [ "end", "start" ]
+      },
+      "Entry" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "WAITING", "CALLED", "IN_SERVICE", "ON_HOLD", "SKIPPED", "COMPLETED", "CANCELLED", "NO_SHOW" ]
+          },
+          "lane" : {
+            "type" : "string",
+            "enum" : [ "APPOINTMENT", "WALK_IN", "REMOTE" ]
+          },
+          "urgency" : {
+            "type" : "string",
+            "enum" : [ "ROUTINE", "PRIORITY", "URGENT", "EMERGENCY" ]
+          },
+          "returning" : {
+            "type" : "boolean"
+          },
+          "patientId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "patientName" : {
+            "type" : "string"
+          },
+          "patientNumber" : {
+            "type" : "string"
+          },
+          "visitType" : {
+            "type" : "string"
+          },
+          "queuedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "waitingSince" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "calledAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "doctorId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "room" : {
+            "type" : "string"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Place in line, starting at 1; only while waiting"
+          },
+          "estimatedWait" : {
+            "$ref" : "#/components/schemas/WaitRange",
+            "description" : "Empty while nobody can tell, for example when no doctor is working"
+          },
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "CALL", "RECALL", "SKIP", "HOLD", "RELEASE", "CANCEL", "NO_SHOW", "REASSIGN", "SET_URGENCY", "START", "COMPLETE" ]
+            }
+          }
+        },
+        "required" : [ "actions", "code", "id", "lane", "patientId", "patientName", "patientNumber", "queuedAt", "returning", "status", "urgency", "waitingSince" ]
+      },
+      "QueueSnapshot" : {
+        "type" : "object",
+        "properties" : {
+          "queueId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "departmentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "departmentName" : {
+            "type" : "string"
+          },
+          "doctorId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "serviceDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "PAUSED", "CLOSED" ]
+          },
+          "pausedReason" : {
+            "type" : "string"
+          },
+          "revision" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "calculatedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Estimates are as of this moment"
+          },
+          "canPause" : {
+            "type" : "boolean"
+          },
+          "canClose" : {
+            "type" : "boolean"
+          },
+          "canCall" : {
+            "type" : "boolean"
+          },
+          "waiting" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "served" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "missed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tokens" : {
+            "type" : "array",
+            "description" : "Called and in the room first, then waiting in calling order, then held and skipped",
+            "items" : {
+              "$ref" : "#/components/schemas/Entry"
+            }
+          }
+        },
+        "required" : [ "branchId", "calculatedAt", "canCall", "canClose", "canPause", "code", "departmentId", "departmentName", "missed", "name", "queueId", "revision", "served", "serviceDate", "status", "tokens", "waiting" ]
+      },
+      "WaitRange" : {
+        "type" : "object",
+        "properties" : {
+          "fromMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "toMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "Board" : {
+        "type" : "object",
+        "properties" : {
+          "displayId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "hospitalName" : {
+            "type" : "string"
+          },
+          "branchName" : {
+            "type" : "string"
+          },
+          "timezone" : {
+            "type" : "string"
+          },
+          "lanes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Lane"
+            }
+          },
+          "announcements" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "announcements", "at", "branchId", "branchName", "displayId", "hospitalName", "lanes", "timezone" ]
+      },
+      "Lane" : {
+        "type" : "object",
+        "properties" : {
+          "queueId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "PAUSED", "CLOSED" ]
+          },
+          "pausedReason" : {
+            "type" : "string"
+          },
+          "now" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NowServing"
+            }
+          },
+          "next" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "waiting" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "name", "next", "now", "queueId", "status", "waiting" ]
+      },
+      "NowServing" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "WAITING", "CALLED", "IN_SERVICE", "ON_HOLD", "SKIPPED", "COMPLETED", "CANCELLED", "NO_SHOW" ]
+          },
+          "room" : {
+            "type" : "string"
+          },
+          "calledAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "code", "status" ]
       },
       "PageResponseOrganizationResponse" : {
         "type" : "object",
@@ -3046,6 +4944,157 @@
         },
         "required" : [ "items", "page", "size", "total" ]
       },
+      "PastVisit" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "WAITING", "CALLED", "IN_SERVICE", "ON_HOLD", "SKIPPED", "COMPLETED", "CANCELLED", "NO_SHOW" ]
+          },
+          "queueName" : {
+            "type" : "string"
+          },
+          "departmentName" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "queuedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "completedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "code", "departmentName", "id", "queueName", "queuedAt", "status" ]
+      },
+      "LinePlace" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "WAITING", "CALLED", "IN_SERVICE", "ON_HOLD", "SKIPPED", "COMPLETED", "CANCELLED", "NO_SHOW" ]
+          },
+          "you" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "code", "status", "you" ]
+      },
+      "MyToken" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "queueId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "WAITING", "CALLED", "IN_SERVICE", "ON_HOLD", "SKIPPED", "COMPLETED", "CANCELLED", "NO_SHOW" ]
+          },
+          "lane" : {
+            "type" : "string",
+            "enum" : [ "APPOINTMENT", "WALK_IN", "REMOTE" ]
+          },
+          "queueName" : {
+            "type" : "string"
+          },
+          "departmentName" : {
+            "type" : "string"
+          },
+          "branchName" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "room" : {
+            "type" : "string"
+          },
+          "queuedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "queueStatus" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "PAUSED", "CLOSED" ]
+          },
+          "pausedReason" : {
+            "type" : "string"
+          },
+          "peopleAhead" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "estimatedWait" : {
+            "$ref" : "#/components/schemas/WaitRange"
+          },
+          "calculatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "line" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LinePlace"
+            }
+          }
+        },
+        "required" : [ "branchName", "calculatedAt", "code", "departmentName", "id", "lane", "line", "queueId", "queueName", "queueStatus", "queuedAt", "status" ]
+      },
+      "JoinableQueue" : {
+        "type" : "object",
+        "properties" : {
+          "queueId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "departmentName" : {
+            "type" : "string"
+          },
+          "branchName" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "open" : {
+            "type" : "boolean"
+          },
+          "waiting" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "branchName", "departmentName", "name", "open", "queueId", "waiting" ]
+      },
       "DoctorTodayResponse" : {
         "type" : "object",
         "properties" : {
@@ -3090,6 +5139,59 @@
           }
         },
         "required" : [ "end", "start" ]
+      },
+      "DoctorDayResponse" : {
+        "type" : "object",
+        "properties" : {
+          "served" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "waiting" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "missed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "averageMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rating" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "missed", "served", "waiting" ]
+      },
+      "Screen" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "queueIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "active" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "active", "branchId", "id", "name", "queueIds" ]
       },
       "HospitalSummary" : {
         "type" : "object",
@@ -3259,6 +5361,23 @@
           }
         },
         "required" : [ "items", "page", "size", "total" ]
+      },
+      "AnnouncementResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "endsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "endsAt", "id", "message" ]
       }
     }
   }
