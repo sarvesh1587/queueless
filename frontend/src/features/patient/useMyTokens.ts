@@ -11,7 +11,7 @@ const SPREAD = 3_000
 /** The person's tokens of today, kept current. */
 export function useMyTokens() {
   const connected = useLiveConnection()
-  const query = useGet<MyToken[]>('/me/tokens', { every: connected ? 60_000 : 20_000 })
+  const query = useGet<MyToken[]>('/me/tokens', { every: connected ? 30_000 : 20_000 })
   const [first, second] = query.data?.map((token) => token.queueId) ?? []
   const refresh = useRefresh()
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)

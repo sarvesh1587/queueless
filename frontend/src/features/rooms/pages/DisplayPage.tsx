@@ -16,7 +16,7 @@ type Board = Schemas['Board']
 export function DisplayPage() {
   const { key = '' } = useParams()
   const connected = useLiveConnection()
-  const board = useGet<Board>(`/public/displays/${encodeURIComponent(key)}`, { every: connected ? 30_000 : 5_000 })
+  const board = useGet<Board>(`/public/displays/${encodeURIComponent(key)}`, { every: connected ? 15_000 : 5_000 })
   useLive(board.data ? `/topic/displays.${board.data.branchId}` : null, () => void board.refetch(), key)
 
   if (board.error instanceof ApiError && board.error.status === 404) {

@@ -12,7 +12,8 @@ export function useLiveQueues(branchId?: string) {
   useLive(branchId ? `/topic/branches.${branchId}` : null, () => void refresh(['queues', 'doctors']))
   const query = useGet<Snapshot[]>(`/queues/live?branchId=${branchId}`, {
     enabled: branchId !== undefined,
-    every: connected ? 60_000 : 10_000,
+    // Also when connected, because the server may have lost its message broker while the connection stands.
+    every: connected ? 15_000 : 10_000,
   })
   return { query, connected }
 }
