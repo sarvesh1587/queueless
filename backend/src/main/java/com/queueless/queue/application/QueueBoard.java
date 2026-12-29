@@ -99,6 +99,9 @@ public class QueueBoard {
     /** Every active queue the person works with, one lane each. */
     @PreAuthorize(VIEW)
     public List<QueueSnapshot> ofBranch(CurrentUser user, UUID branchId) {
+        if (!user.coversBranch(branchId)) {
+            throw QueueAccess.notFound();
+        }
         DoctorInfo self = access.doctorOf(user);
         Lookup lookup = lookup();
         return queues.findAllByOrderByName().stream().filter(Queue::isActive)

@@ -31,6 +31,10 @@ public class Idempotency {
 
     /** {@code request} is everything that identifies the operation: its name, target and body. */
     public <T> T once(CurrentUser user, String key, Object request, Class<T> type, Supplier<T> work) {
+        if (user.organizationId() == null) {
+            // Every such operation belongs to a hospital, and this person has none active.
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
+        }
         if (key.length() < 8 || key.length() > 100) {
             throw new BusinessException(ErrorCode.REQUEST_FAILED, "The Idempotency-Key must have 8 to 100 characters.");
         }

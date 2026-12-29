@@ -240,6 +240,55 @@
         }
       }
     },
+    "/api/v1/waitlist" : {
+      "get" : {
+        "tags" : [ "waitlist-controller" ],
+        "operationId" : "ofBranch",
+        "parameters" : [ {
+          "name" : "branchId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Entry"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "waitlist-controller" ],
+        "operationId" : "join",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JoinWaitlistRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/tokens/{id}/urgency" : {
       "post" : {
         "tags" : [ "token-controller" ],
@@ -654,6 +703,53 @@
         }
       }
     },
+    "/api/v1/simulations" : {
+      "get" : {
+        "tags" : [ "analytics-controller" ],
+        "operationId" : "recent",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Result"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "analytics-controller" ],
+        "operationId" : "simulate",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SimulationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/queues" : {
       "get" : {
         "tags" : [ "queue-controller" ],
@@ -859,6 +955,32 @@
         }
       }
     },
+    "/api/v1/platform/messaging/{consumer}/replay" : {
+      "post" : {
+        "tags" : [ "messaging-controller" ],
+        "operationId" : "replay",
+        "parameters" : [ {
+          "name" : "consumer",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReplayResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/patients" : {
       "get" : {
         "tags" : [ "patient-controller" ],
@@ -1004,7 +1126,7 @@
       },
       "post" : {
         "tags" : [ "my-queue-controller" ],
-        "operationId" : "join",
+        "operationId" : "join_1",
         "parameters" : [ {
           "name" : "Idempotency-Key",
           "in" : "header",
@@ -1101,6 +1223,17 @@
           },
           "required" : true
         },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/me/notifications/read" : {
+      "post" : {
+        "tags" : [ "notification-controller" ],
+        "operationId" : "markAllRead",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -1819,6 +1952,26 @@
         }
       }
     },
+    "/api/v1/appointments/{id}/decline-offer" : {
+      "post" : {
+        "tags" : [ "waitlist-controller" ],
+        "operationId" : "decline",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/appointments/{id}/confirm" : {
       "post" : {
         "tags" : [ "appointment-controller" ],
@@ -1913,6 +2066,26 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/appointments/{id}/accept-offer" : {
+      "post" : {
+        "tags" : [ "waitlist-controller" ],
+        "operationId" : "accept",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         }
       }
@@ -2637,6 +2810,27 @@
         }
       }
     },
+    "/api/v1/platform/usage" : {
+      "get" : {
+        "tags" : [ "analytics-controller" ],
+        "operationId" : "usage",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Usage"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/platform/organizations" : {
       "get" : {
         "tags" : [ "organization-controller" ],
@@ -2685,6 +2879,24 @@
         }
       }
     },
+    "/api/v1/platform/messaging" : {
+      "get" : {
+        "tags" : [ "messaging-controller" ],
+        "operationId" : "state",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessagingResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/patients/{id}/appointments" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
@@ -2707,6 +2919,27 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/AppointmentResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/waitlist" : {
+      "get" : {
+        "tags" : [ "waitlist-controller" ],
+        "operationId" : "mine",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Entry"
                   }
                 }
               }
@@ -2757,10 +2990,28 @@
         }
       }
     },
+    "/api/v1/me/notifications" : {
+      "get" : {
+        "tags" : [ "notification-controller" ],
+        "operationId" : "inbox",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Inbox"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/appointments" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "mine",
+        "operationId" : "mine_1",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -2961,6 +3212,113 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/report" : {
+      "get" : {
+        "tags" : [ "analytics-controller" ],
+        "operationId" : "report",
+        "parameters" : [ {
+          "name" : "branchId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Report"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/report.csv" : {
+      "get" : {
+        "tags" : [ "analytics-controller" ],
+        "operationId" : "export",
+        "parameters" : [ {
+          "name" : "branchId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "text/csv" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/waitlist/{id}" : {
+      "delete" : {
+        "tags" : [ "waitlist-controller" ],
+        "operationId" : "leave_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         }
       }
@@ -3246,6 +3604,34 @@
         },
         "required" : [ "days" ]
       },
+      "JoinWaitlistRequest" : {
+        "type" : "object",
+        "properties" : {
+          "patientId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Required for staff, ignored for patients"
+          },
+          "consultationTypeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "doctorId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Empty for any doctor of the department"
+          },
+          "dateFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "dateTo" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "consultationTypeId", "dateFrom", "dateTo" ]
+      },
       "UrgencyRequest" : {
         "type" : "object",
         "properties" : {
@@ -3396,6 +3782,119 @@
         },
         "required" : [ "canSetUrgency", "email", "fullName", "id", "role", "userId" ]
       },
+      "SimulationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "queueId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "doctors" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 20,
+            "minimum" : 1
+          },
+          "visitChangePercent" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 200,
+            "minimum" : -80
+          },
+          "arrivalChangePercent" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 200,
+            "minimum" : -90
+          }
+        },
+        "required" : [ "arrivalChangePercent", "date", "doctors", "queueId", "visitChangePercent" ]
+      },
+      "Outcome" : {
+        "type" : "object",
+        "properties" : {
+          "people" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "doctors" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "averageWait" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "longWait" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "longestWait" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "minutesToFinish" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "averageWait", "doctors", "longWait", "longestWait", "minutesToFinish", "people" ]
+      },
+      "Result" : {
+        "type" : "object",
+        "properties" : {
+          "scenario" : {
+            "$ref" : "#/components/schemas/Scenario"
+          },
+          "queueName" : {
+            "type" : "string"
+          },
+          "measuredWait" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Average wait really measured that day"
+          },
+          "asItWas" : {
+            "$ref" : "#/components/schemas/Outcome",
+            "description" : "Simulated without any change"
+          },
+          "changed" : {
+            "$ref" : "#/components/schemas/Outcome",
+            "description" : "Simulated with the change"
+          }
+        },
+        "required" : [ "asItWas", "changed", "queueName", "scenario" ]
+      },
+      "Scenario" : {
+        "type" : "object",
+        "properties" : {
+          "queueId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "doctors" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "visitChangePercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "arrivalChangePercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "arrivalChangePercent", "date", "doctors", "queueId", "visitChangePercent" ]
+      },
       "CreateQueueRequest" : {
         "type" : "object",
         "properties" : {
@@ -3489,6 +3988,16 @@
             "minLength" : 0
           }
         }
+      },
+      "ReplayResponse" : {
+        "type" : "object",
+        "properties" : {
+          "replayed" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "replayed" ]
       },
       "RegisterPatientRequest" : {
         "type" : "object",
@@ -4583,6 +5092,59 @@
         },
         "required" : [ "active", "name", "timezone", "version" ]
       },
+      "Entry" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "patientId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "patientName" : {
+            "type" : "string"
+          },
+          "departmentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "departmentName" : {
+            "type" : "string"
+          },
+          "doctorId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "consultationTypeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "visitType" : {
+            "type" : "string"
+          },
+          "dateFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "dateTo" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "offered" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "consultationTypeId", "createdAt", "dateFrom", "dateTo", "departmentId", "departmentName", "id", "offered", "patientId", "patientName", "visitType" ]
+      },
       "TokenHistoryResponse" : {
         "type" : "object",
         "properties" : {
@@ -4619,89 +5181,6 @@
           }
         },
         "required" : [ "end", "start" ]
-      },
-      "Entry" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "code" : {
-            "type" : "string"
-          },
-          "status" : {
-            "type" : "string",
-            "enum" : [ "WAITING", "CALLED", "IN_SERVICE", "ON_HOLD", "SKIPPED", "COMPLETED", "CANCELLED", "NO_SHOW" ]
-          },
-          "lane" : {
-            "type" : "string",
-            "enum" : [ "APPOINTMENT", "WALK_IN", "REMOTE" ]
-          },
-          "urgency" : {
-            "type" : "string",
-            "enum" : [ "ROUTINE", "PRIORITY", "URGENT", "EMERGENCY" ]
-          },
-          "returning" : {
-            "type" : "boolean"
-          },
-          "patientId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "patientName" : {
-            "type" : "string"
-          },
-          "patientNumber" : {
-            "type" : "string"
-          },
-          "visitType" : {
-            "type" : "string"
-          },
-          "queuedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "waitingSince" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "calledAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "startedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "doctorId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "doctorName" : {
-            "type" : "string"
-          },
-          "room" : {
-            "type" : "string"
-          },
-          "position" : {
-            "type" : "integer",
-            "format" : "int32",
-            "description" : "Place in line, starting at 1; only while waiting"
-          },
-          "estimatedWait" : {
-            "$ref" : "#/components/schemas/WaitRange",
-            "description" : "Empty while nobody can tell, for example when no doctor is working"
-          },
-          "actions" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string",
-              "enum" : [ "CALL", "RECALL", "SKIP", "HOLD", "RELEASE", "CANCEL", "NO_SHOW", "REASSIGN", "SET_URGENCY", "START", "COMPLETE" ]
-            }
-          }
-        },
-        "required" : [ "actions", "code", "id", "lane", "patientId", "patientName", "patientNumber", "queuedAt", "returning", "status", "urgency", "waitingSince" ]
       },
       "QueueSnapshot" : {
         "type" : "object",
@@ -4896,6 +5375,41 @@
         },
         "required" : [ "code", "status" ]
       },
+      "Usage" : {
+        "type" : "object",
+        "properties" : {
+          "organizationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "branches" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "doctors" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "patients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tokens" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Last 30 days"
+          },
+          "appointments" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Last 30 days"
+          }
+        },
+        "required" : [ "appointments", "branches", "doctors", "name", "organizationId", "patients", "tokens" ]
+      },
       "PageResponseOrganizationResponse" : {
         "type" : "object",
         "properties" : {
@@ -4919,6 +5433,46 @@
           }
         },
         "required" : [ "items", "page", "size", "total" ]
+      },
+      "ConsumerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "waiting" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "failed" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "failed", "name", "waiting" ]
+      },
+      "MessagingResponse" : {
+        "type" : "object",
+        "properties" : {
+          "brokerReachable" : {
+            "type" : "boolean"
+          },
+          "unpublished" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "oldestUnpublished" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "consumers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ConsumerResponse"
+            }
+          }
+        },
+        "required" : [ "brokerReachable", "consumers", "unpublished" ]
       },
       "PageResponsePatientResponse" : {
         "type" : "object",
@@ -5094,6 +5648,49 @@
           }
         },
         "required" : [ "branchName", "departmentName", "name", "open", "queueId", "waiting" ]
+      },
+      "Inbox" : {
+        "type" : "object",
+        "properties" : {
+          "unread" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            }
+          }
+        },
+        "required" : [ "items", "unread" ]
+      },
+      "Item" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "APPOINTMENT_BOOKED", "APPOINTMENT_MOVED", "APPOINTMENT_CANCELLED", "APPOINTMENT_REMINDER", "APPOINTMENT_MISSED", "DOCTOR_AWAY", "TOKEN_APPROACHING", "TOKEN_CALLED", "SLOT_OFFERED", "URGENT_WAITING" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "read" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "body", "createdAt", "id", "read", "title", "type" ]
       },
       "DoctorTodayResponse" : {
         "type" : "object",
@@ -5378,6 +5975,178 @@
           }
         },
         "required" : [ "endsAt", "id", "message" ]
+      },
+      "Day" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "issued" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "served" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "missed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "averageWait" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "date", "issued", "missed", "served" ]
+      },
+      "Group" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "served" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "missed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "averageWait" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "averageVisit" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "rating" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "id", "missed", "name", "served" ]
+      },
+      "Hour" : {
+        "type" : "object",
+        "properties" : {
+          "hour" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "arrivals" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "averageWait" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "arrivals", "hour" ]
+      },
+      "Report" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/Summary"
+          },
+          "days" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Day"
+            }
+          },
+          "hours" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Hour"
+            }
+          },
+          "departments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Group"
+            }
+          },
+          "doctors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Group"
+            }
+          }
+        },
+        "required" : [ "days", "departments", "doctors", "from", "hours", "summary", "to" ]
+      },
+      "Summary" : {
+        "type" : "object",
+        "properties" : {
+          "issued" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "served" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "missed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cancelled" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "averageWait" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "longWait" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "averageVisit" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "booked" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "bookedMissed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rating" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "ratings" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "estimateError" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "booked", "bookedMissed", "cancelled", "issued", "missed", "ratings", "served" ]
       }
     }
   }
