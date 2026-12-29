@@ -1,9 +1,7 @@
 /** Decorative paper queue token for the signed-out pages. It shows no real queue data. */
 export function TokenTicket({ className }: { className?: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 820 900" preserveAspectRatio="xMidYMid slice" className={className}>
-      <circle cx="640" cy="250" r="470" fill="#451b4c" />
-      <circle cx="640" cy="250" r="310" fill="#572460" />
+    <svg aria-hidden viewBox="70 170 740 620" className={className}>
       <g transform="rotate(-9 420 450)">
         <path d={outline} transform="translate(22 30)" fill="#1f0a23" />
         <path d={outline} className="fill-signal" />
