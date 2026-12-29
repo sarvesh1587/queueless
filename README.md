@@ -44,6 +44,8 @@ Emails are captured, not sent, until you set `MAIL_MODE=smtp`. Read them with:
 docker compose exec backend sh -c "cat var/mail/*"
 ```
 
+If another project already uses a port, change `WEB_PORT`, `POSTGRES_PORT`, `REDIS_PORT` or `API_PORT` in `.env`. After changing `WEB_PORT`, change `PUBLIC_URL` too.
+
 `docker compose down` stops everything and keeps the data. `docker compose down -v` also deletes the data.
 
 ## Develop
