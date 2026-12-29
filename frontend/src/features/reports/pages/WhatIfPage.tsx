@@ -24,6 +24,7 @@ const schema = z.object({
   doctors: fields.whole(1, 20),
   visitChangePercent: fields.whole(-80, 200),
   arrivalChangePercent: fields.whole(-90, 200),
+  openingChangeMinutes: fields.whole(-180, 180),
 })
 
 export function WhatIfPage() {
@@ -52,6 +53,7 @@ export function WhatIfPage() {
               doctors: '1',
               visitChangePercent: '0',
               arrivalChangePercent: '0',
+              openingChangeMinutes: '0',
             }}
             submitLabel={whatIf.run}
             onSave={async (values) => setResult(await api.post<Result>('/simulations', values))}
@@ -67,6 +69,7 @@ export function WhatIfPage() {
             <TextField name="doctors" label={whatIf.doctors} inputMode="numeric" />
             <TextField name="visitChangePercent" label={whatIf.visitChange} hint={whatIf.visitHint} />
             <TextField name="arrivalChangePercent" label={whatIf.arrivalChange} hint={whatIf.arrivalHint} />
+            <TextField name="openingChangeMinutes" label={whatIf.openingChange} hint={whatIf.openingHint} />
           </Form>
         </Card>
         <div className="space-y-5" aria-live="polite">
@@ -87,6 +90,7 @@ export function WhatIfPage() {
                 { head: whatIf.doctors, end: true, cell: (item) => item.scenario.doctors },
                 { head: whatIf.visitChange, end: true, cell: (item) => item.scenario.visitChangePercent },
                 { head: whatIf.arrivalChange, end: true, cell: (item) => item.scenario.arrivalChangePercent },
+                { head: whatIf.openingChange, end: true, cell: (item) => item.scenario.openingChangeMinutes },
                 { head: whatIf.before, end: true, cell: (item) => text.common.minutes(item.asItWas.averageWait) },
                 { head: whatIf.after, end: true, cell: (item) => text.common.minutes(item.changed.averageWait) },
               ]}

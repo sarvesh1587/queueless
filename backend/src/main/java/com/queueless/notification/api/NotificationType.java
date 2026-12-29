@@ -21,6 +21,8 @@ public enum NotificationType {
     TOKEN_APPROACHING("Almost your turn", "Token {code}: about {ahead} ahead of you. Please be near the waiting area.",
             IN_APP, SMS),
     TOKEN_CALLED("It is your turn", "Token {code}: please go to {room}.", IN_APP, SMS),
+    QUEUE_DELAYED("The queue is paused",
+            "Token {code}: the doctor is taking a break. You keep your place, and your waiting time may grow.", IN_APP, SMS),
     SLOT_OFFERED("An earlier time is free",
             "{doctor} can see you on {when}. The time is held for you until {until}. Accept it in the app.",
             IN_APP, EMAIL, SMS),

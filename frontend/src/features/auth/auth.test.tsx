@@ -113,6 +113,6 @@ describe('an open session', () => {
     const retry = await screen.findByRole('button', { name: 'Try again' }, { timeout: 8000 })
     online = true
     await user.click(retry)
-    expect(await screen.findByRole('heading', { name: 'Hello, Asha Rao' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Join a hospital' })).toBeInTheDocument()
   }, 12_000)
 })

@@ -35,6 +35,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -48,6 +49,7 @@ public class DisplayService {
     private static final String OPERATE = "hasAuthority('BRANCH_OPERATE')";
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final int NEXT_SHOWN = 5;
+    private static final int RECENT_SHOWN = 3;
 
     private final JdbcClient jdbc;
     private final TransactionTemplate transaction;
@@ -64,12 +66,13 @@ public class DisplayService {
     private final AuditRecorder audit;
     private final Clock clock;
 
-    DisplayService(JdbcClient jdbc, TransactionTemplate transaction, OrganizationDirectory organizations,
+    DisplayService(JdbcClient jdbc, PlatformTransactionManager transactions, OrganizationDirectory organizations,
                    BranchDirectory branches, DoctorDirectory doctors, QueueRepository queues, QueueDayRepository dayRows,
                    QueueTokenRepository tokens, ServiceCounterRepository counters, QueueDays days,
                    LineForecast forecasts, RoomService rooms, AuditRecorder audit, Clock clock) {
         this.jdbc = jdbc;
-        this.transaction = transaction;
+        this.transaction = new TransactionTemplate(transactions);
+        this.transaction.setReadOnly(true);
         this.organizations = organizations;
         this.branches = branches;
         this.doctors = doctors;
@@ -132,9 +135,10 @@ public class DisplayService {
     public record NowServing(String code, TokenStatus status, String room, Instant calledAt) {
     }
 
-    @Schema(requiredProperties = {"queueId", "name", "status", "now", "next", "waiting"})
+    @Schema(requiredProperties = {"queueId", "name", "status", "now", "next", "recent", "waiting"})
     public record Lane(UUID queueId, String name, String doctorName, QueueDay.Status status, String pausedReason,
-                       List<NowServing> now, List<String> next, int waiting) {
+                       List<NowServing> now, List<String> next,
+                       @Schema(description = "Called before those, latest first") List<String> recent, int waiting) {
     }
 
     @Schema(requiredProperties = {"displayId", "branchId", "hospitalName", "branchName", "timezone", "lanes",
@@ -174,7 +178,8 @@ public class DisplayService {
         String doctor = queue.getDoctorId() == null ? null : doctorsById.get(queue.getDoctorId()).name();
         QueueDay day = dayRows.findByQueueIdAndServiceDate(queue.getId(), days.today(queue)).orElse(null);
         if (day == null) {
-            return new Lane(queue.getId(), queue.getName(), doctor, QueueDay.Status.OPEN, null, List.of(), List.of(), 0);
+            return new Lane(queue.getId(), queue.getName(), doctor, QueueDay.Status.OPEN, null, List.of(), List.of(),
+                    List.of(), 0);
         }
         List<QueueToken> active = tokens.findByQueueDayIdAndStatusIn(day.getId(),
                 List.of(TokenStatus.WAITING, TokenStatus.CALLED, TokenStatus.IN_SERVICE));
@@ -186,7 +191,15 @@ public class DisplayService {
                         t.getCounterId() == null ? null : roomsById.get(t.getCounterId()).getName(), t.getCalledAt()))
                 .toList();
         return new Lane(queue.getId(), queue.getName(), doctor, day.getStatus(), day.getPausedReason(), now,
-                line.stream().limit(NEXT_SHOWN).map(id -> byId.get(id).getCode()).toList(), line.size());
+                line.stream().limit(NEXT_SHOWN).map(id -> byId.get(id).getCode()).toList(), recent(day.getId()),
+                line.size());
+    }
+
+    private List<String> recent(UUID dayId) {
+        return jdbc.sql("""
+                SELECT code FROM queue_token WHERE queue_day_id = ? AND status IN ('COMPLETED', 'SKIPPED')
+                ORDER BY called_at DESC LIMIT ?
+                """).params(dayId, RECENT_SHOWN).query(String.class).list();
     }
 
     private static String encode(UUID id) {

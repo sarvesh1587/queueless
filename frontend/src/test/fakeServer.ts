@@ -5,7 +5,7 @@ import type { Me } from '@/features/auth/api'
 type Reply = { status: number; body?: unknown }
 type Handler = (body: unknown) => Reply
 
-/** Answers fetch in tests only. A request without a handler fails the test instead of passing quietly. */
+/** Answers fetch in tests only. A handler without a query string answers every query. A request without a handler fails the test instead of passing quietly. */
 export function fakeServer(handlers: Record<string, Handler>) {
   const calls: { route: string; body: unknown; headers: Headers }[] = []
   vi.stubGlobal(
@@ -14,7 +14,7 @@ export function fakeServer(handlers: Record<string, Handler>) {
       const route = `${init.method ?? 'GET'} ${url.replace('/api/v1', '')}`
       const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
       calls.push({ route, body, headers: new Headers(init.headers) })
-      const handler = handlers[route]
+      const handler = handlers[route] ?? handlers[route.split('?')[0] ?? '']
       if (!handler) return Promise.reject(new Error(`No handler for ${route}`))
       const reply = handler(body)
       return Promise.resolve(
@@ -29,6 +29,8 @@ export const problem = (status: number, code: string, detail: string, fieldError
   status,
   body: { code, detail, fieldErrors },
 })
+
+export const ok = (body?: unknown) => () => ({ status: 200, body })
 
 export const signedOut = {
   'GET /me': () => problem(401, 'NOT_AUTHENTICATED', 'Sign in to continue.'),

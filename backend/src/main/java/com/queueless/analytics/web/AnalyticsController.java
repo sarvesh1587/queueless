@@ -44,20 +44,23 @@ class AnalyticsController {
 
     record SimulationRequest(@NotNull UUID queueId, @NotNull LocalDate date, @NotNull @Min(1) @Max(20) Integer doctors,
                              @NotNull @Min(-80) @Max(200) Integer visitChangePercent,
-                             @NotNull @Min(-90) @Max(200) Integer arrivalChangePercent) {
+                             @NotNull @Min(-90) @Max(200) Integer arrivalChangePercent,
+                             @NotNull @Min(-180) @Max(180) Integer openingChangeMinutes) {
     }
 
     @GetMapping("/analytics/report")
     Report report(@AuthenticationPrincipal CurrentUser user, @RequestParam(required = false) UUID branchId,
+                  @RequestParam(required = false) UUID departmentId, @RequestParam(required = false) UUID doctorId,
                   @RequestParam LocalDate from, @RequestParam LocalDate to) {
-        return reports.report(user, branchId, from, to);
+        return reports.report(user, new ReportService.Filter(branchId, departmentId, doctorId, from, to));
     }
 
     /** The same numbers as on screen, one block under the other. */
     @GetMapping(value = "/analytics/report.csv", produces = "text/csv")
     ResponseEntity<byte[]> export(@AuthenticationPrincipal CurrentUser user, @RequestParam(required = false) UUID branchId,
-                                  @RequestParam LocalDate from, @RequestParam LocalDate to) {
-        Report report = reports.report(user, branchId, from, to);
+                                  @RequestParam(required = false) UUID departmentId,
+                                  @RequestParam(required = false) UUID doctorId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
+        Report report = reports.report(user, new ReportService.Filter(branchId, departmentId, doctorId, from, to));
         List<List<?>> rows = new ArrayList<>();
         rows.add(List.of("Date", "Tokens", "Served", "Missed", "Average wait (min)"));
         report.days().forEach(d -> rows.add(Arrays.asList(d.date(), d.issued(), d.served(), d.missed(), d.averageWait())));
@@ -71,9 +74,9 @@ class AnalyticsController {
 
     private static void addGroups(List<List<?>> rows, String title, List<ReportService.Group> groups) {
         rows.add(List.of());
-        rows.add(List.of(title, "Served", "Missed", "Average wait (min)", "Average visit (min)", "Rating"));
+        rows.add(List.of(title, "Served", "Missed", "Average wait (min)", "Average visit (min)", "Rating", "Busy (%)"));
         groups.forEach(g -> rows.add(Arrays.asList(g.name(), g.served(), g.missed(), g.averageWait(),
-                g.averageVisit(), g.rating())));
+                g.averageVisit(), g.rating(), g.busyPercent())));
     }
 
     @GetMapping("/simulations")
@@ -85,7 +88,7 @@ class AnalyticsController {
     SimulationService.Result simulate(@AuthenticationPrincipal CurrentUser user,
                                       @Valid @RequestBody SimulationRequest b) {
         return simulations.run(user, new SimulationService.Scenario(b.queueId(), b.date(), b.doctors(),
-                b.visitChangePercent(), b.arrivalChangePercent()));
+                b.visitChangePercent(), b.arrivalChangePercent(), b.openingChangeMinutes()));
     }
 
     @GetMapping("/platform/usage")

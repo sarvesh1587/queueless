@@ -220,6 +220,26 @@ class QueueIT extends IntegrationTest {
     }
 
     @Test
+    void readersShareOneForecastAndNeverSeeAnOldLine() throws Exception {
+        walkIn("First");
+        String second = walkIn("Second");
+        assertThat(live(desk).<List<String>>json("$.tokens[*].code")).containsExactly("A-01", "A-02");
+        var keys = redis.keys("forecast:*");
+        assertThat(keys).hasSize(1);
+        String stored = redis.opsForValue().get(keys.iterator().next());
+        assertThat(stored).contains(second).doesNotContain("Second", "A-02");
+        assertThat(live(doctor).<List<String>>json("$.tokens[*].code")).containsExactly("A-01", "A-02");
+        assertThat(redis.keys("forecast:*")).isEqualTo(keys);
+
+        // A change uses another key. Even a wrong entry under that key is noticed, because its people differ.
+        act(desk, second, "cancel").expectStatus(200);
+        long revision = live(desk).<Integer>json("$.revision");
+        redis.keys("forecast:*:" + revision + ":*").forEach(key -> redis.opsForValue().set(key, stored));
+        assertThat(live(desk).<List<String>>json("$.tokens[*].code")).containsExactly("A-01");
+        assertThat(live(desk).<Integer>json("$.waiting")).isEqualTo(1);
+    }
+
+    @Test
     void pausedQueueWaitsAndClosedDayEndsEverything() throws Exception {
         Browser manager = hospital.as("BRANCH_MANAGER");
         String appointment = booking(hospital.addPatient("Asha"), 10, 30);
@@ -306,6 +326,12 @@ class QueueIT extends IntegrationTest {
         assertThat(board.<List<String>>json("$.lanes[0].next")).containsExactly("A-02");
         assertThat(board.<List<String>>json("$.announcements")).containsExactly("Pharmacy closes at 6");
         assertThat(board.response().getContentAsString()).doesNotContain("Private", "Other");
+        assertThat(board.<List<String>>json("$.lanes[0].recent")).isEmpty();
+        String first = live(desk).json("$.tokens[0].id");
+        act(doctor, first, "start").expectStatus(200);
+        act(doctor, first, "complete").expectStatus(200);
+        assertThat(screen.get("/api/v1/public/displays/" + key).<List<String>>json("$.lanes[0].recent"))
+                .containsExactly("A-01");
         screen.get("/api/v1/public/displays/" + key + "x").expectProblem(404, "NOT_FOUND");
         screen.get("/api/v1/public/displays/garbage").expectProblem(404, "NOT_FOUND");
         String id = manager.get("/api/v1/displays").json("$[0].id");

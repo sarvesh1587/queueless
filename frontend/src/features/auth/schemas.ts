@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-import { fields } from '@/lib/fields'
+import { fields, phoneNumber } from '@/lib/fields'
 import { text } from '@/lib/i18n/en'
 
 const { email } = fields
@@ -13,10 +13,7 @@ const newPassword = z
 
 export const profileFields = {
   fullName: z.string().trim().min(2, text.validation.fullName).max(120, text.validation.fullName),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^$|^\+[1-9][0-9]{7,14}$/, text.validation.phone),
+  phone: phoneNumber,
 }
 
 export const signInSchema = z.object({ email, password: z.string().min(1, text.validation.required) })

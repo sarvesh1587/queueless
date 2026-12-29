@@ -69,6 +69,16 @@ class NotificationIT extends IntegrationTest {
     }
 
     @Test
+    void waitingPatientsAreToldWhenTheirQueueIsPaused() throws Exception {
+        Browser asha = hospital.asNewPatient();
+        String token = asha.command("/api/v1/me/tokens", Json.of("queueId", queue)).expectStatus(201).json("$.id");
+        desk.post("/api/v1/tokens/" + token + "/release", null).expectStatus(200);
+        hospital.asDoctor().post("/api/v1/queues/" + queue + "/pause", Json.of("reason", "Private reason")).expectStatus(204);
+        expectMessages(asha, "QUEUE_DELAYED");
+        assertThat(asha.get(INBOX).response().getContentAsString()).doesNotContain("Private reason");
+    }
+
+    @Test
     void statusSaysCapturedWhenNothingWasReallySent() throws Exception {
         String token = desk.command("/api/v1/queues/" + queue + "/tokens",
                 Json.of("patientId", hospital.addPatient("Rohan"))).json("$.id");

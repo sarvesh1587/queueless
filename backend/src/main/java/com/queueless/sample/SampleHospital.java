@@ -166,7 +166,7 @@ class SampleHospital implements ApplicationRunner {
             ids.add(insert("""
                     INSERT INTO patient (organization_id, patient_number, user_id, full_name, birth_year)
                     VALUES (?, ?, ?, ?, ?)
-                    """, org, "P-%06d".formatted(n), n == 1 ? login : null, name, 1945 + random.nextInt(75)));
+                    """, org, "P%06d".formatted(n), n == 1 ? login : null, name, 1945 + random.nextInt(75)));
         }
         jdbc.sql("INSERT INTO patient_counter (organization_id, last_number) VALUES (?, ?)").params(org, PATIENTS).update();
         return ids;
@@ -242,8 +242,8 @@ class SampleHospital implements ApplicationRunner {
         boolean done = status.equals("COMPLETED");
         boolean inRoom = done || status.equals("IN_SERVICE");
         UUID type = followUp ? line.followUp() : line.firstVisit();
-        UUID appointment = booked && !status.equals("NO_SHOW") ? visit(org, line, patient, type,
-                at(date, OPENS).plus(Duration.ofMinutes(10L * number)), done ? "COMPLETED" : "CHECKED_IN", arrival) : null;
+        UUID appointment = booked ? visit(org, line, patient, type, at(date, OPENS).plus(Duration.ofMinutes(10L * number)),
+                done || status.equals("NO_SHOW") ? status : "CHECKED_IN", arrival) : null;
         String urgency = random.nextInt(12) == 0 ? "PRIORITY" : "ROUTINE";
         UUID id = insert("""
                 INSERT INTO queue_token (organization_id, issued_queue_day_id, queue_day_id, service_date, number, code,
@@ -251,7 +251,7 @@ class SampleHospital implements ApplicationRunner {
                     counter_id, wait_starts_at, queued_at, first_called_at, called_at, started_at, completed_at,
                     service_seconds, first_eta_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, org, dayId, dayId, date, number, line.code() + "-" + number,
+                """, org, dayId, dayId, date, number, "%s-%02d".formatted(line.code(), number),
                 appointment == null ? "WALK_IN" : "APPOINTMENT", status, urgency, patient, appointment,
                 appointment != null, type, waiting ? null : line.doctor(), waiting ? null : line.room(), utc(arrival),
                 utc(arrival), waiting ? null : utc(called), waiting ? null : utc(called), inRoom ? utc(started) : null,

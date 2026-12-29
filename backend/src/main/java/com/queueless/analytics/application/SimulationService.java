@@ -30,7 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Answers "what if": takes the people who really came to a queue on a past day and serves them again on paper with
- * other numbers of doctors, visit lengths or arrivals. Both columns of a result are simulated with the same rules,
+ * other numbers of doctors, visit lengths, arrivals or a different start of the day. Both columns of a result are simulated with the same rules,
  * so their difference comes from the change and not from the method. The measured average is shown next to them.
  */
 @Service
@@ -48,8 +48,10 @@ public class SimulationService {
         this.json = json;
     }
 
-    @Schema(requiredProperties = {"queueId", "date", "doctors", "visitChangePercent", "arrivalChangePercent"})
-    public record Scenario(UUID queueId, LocalDate date, int doctors, int visitChangePercent, int arrivalChangePercent) {
+    @Schema(requiredProperties = {"queueId", "date", "doctors", "visitChangePercent", "arrivalChangePercent",
+        "openingChangeMinutes"})
+    public record Scenario(UUID queueId, LocalDate date, int doctors, int visitChangePercent, int arrivalChangePercent,
+                           int openingChangeMinutes) {
     }
 
     @Schema(requiredProperties = {"people", "doctors", "averageWait", "longWait", "longestWait", "minutesToFinish"})
@@ -100,7 +102,8 @@ public class SimulationService {
         Result result = new Result(scenario, queue.name(), measured.averageWait(),
                 serve(visits, doctorsThen, 0, policy, measured.opened()),
                 serve(withArrivals(visits, scenario.arrivalChangePercent()), scenario.doctors(),
-                        scenario.visitChangePercent(), policy, measured.opened()));
+                        scenario.visitChangePercent(), policy,
+                        measured.opened().plus(Duration.ofMinutes(scenario.openingChangeMinutes()))));
         jdbc.sql("""
                 INSERT INTO simulation_run (organization_id, branch_id, queue_id, created_by, input, result)
                 VALUES (?, ?, ?, ?, ?::jsonb, ?::jsonb)

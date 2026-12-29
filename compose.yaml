@@ -84,11 +84,14 @@ services:
       SMS_PASSWORD: ${SMS_PASSWORD:-}
       SMS_FROM: ${SMS_FROM:-}
       SAMPLE_DATA_PASSWORD: ${SAMPLE_DATA_PASSWORD:-}
+      SAMPLE_DATA_TIMEZONE: ${SAMPLE_DATA_TIMEZONE:-Asia/Kolkata}
       # Trusts X-Forwarded-For from the bundled nginx, which overwrites it.
       FORWARD_HEADERS_STRATEGY: native
     volumes:
       - captured-mail:/app/var/mail
     ports: ["127.0.0.1:${API_PORT:-8080}:8080"]
+    # Java sizes its heap to three quarters of this. Without a limit it would take that share of the whole computer.
+    mem_limit: ${BACKEND_MEMORY:-1g}
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }

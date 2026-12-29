@@ -81,18 +81,54 @@ class AnalyticsIT extends IntegrationTest {
     void simulationShowsWhatASecondDoctorWouldChange() throws Exception {
         Browser manager = hospital.as("BRANCH_MANAGER");
         Browser.Result result = manager.post("/api/v1/simulations", Json.of("queueId", queue, "date", DAY, "doctors", 2,
-                "visitChangePercent", 0, "arrivalChangePercent", 0)).expectStatus(200);
+                "visitChangePercent", 0, "arrivalChangePercent", 0, "openingChangeMinutes", 0)).expectStatus(200);
         assertThat(result.<Double>json("$.measuredWait")).isEqualTo(27.5);
         // The model reproduces the real day, and two doctors keep up with one arrival every five minutes.
         assertThat(result.<Double>json("$.asItWas.averageWait")).isEqualTo(27.5);
         assertThat(result.<Double>json("$.changed.averageWait")).isLessThan(6);
         assertThat(manager.post("/api/v1/simulations", Json.of("queueId", queue, "date", DAY, "doctors", 1,
-                "visitChangePercent", 0, "arrivalChangePercent", 50)).<Integer>json("$.changed.people")).isEqualTo(15);
+                "visitChangePercent", 0, "arrivalChangePercent", 50, "openingChangeMinutes", 0)).<Integer>json("$.changed.people")).isEqualTo(15);
         assertThat(manager.post("/api/v1/simulations", Json.of("queueId", queue, "date", DAY, "doctors", 1,
-                "visitChangePercent", 0, "arrivalChangePercent", -50)).<Integer>json("$.changed.people")).isEqualTo(5);
+                "visitChangePercent", 0, "arrivalChangePercent", -50, "openingChangeMinutes", 0)).<Integer>json("$.changed.people")).isEqualTo(5);
         assertThat(manager.get("/api/v1/simulations").<List<Object>>json("$")).hasSize(3);
         manager.post("/api/v1/simulations", Json.of("queueId", queue, "date", DAY.plusDays(1), "doctors", 1,
-                "visitChangePercent", 0, "arrivalChangePercent", 0)).expectProblem(422, "RULE_VIOLATED");
+                "visitChangePercent", 0, "arrivalChangePercent", 0, "openingChangeMinutes", 0)).expectProblem(422, "RULE_VIOLATED");
+    }
+
+    @Test
+    void simulationShowsWhatAnEarlierStartWouldChange() throws Exception {
+        // The first person is called at 9:05. Starting ten minutes earlier takes ten minutes off every wait that long.
+        Browser.Result result = hospital.as("BRANCH_MANAGER").post("/api/v1/simulations", Json.of("queueId", queue, "date",
+                DAY, "doctors", 1, "visitChangePercent", 0, "arrivalChangePercent", 0, "openingChangeMinutes", -10));
+        assertThat(result.<Double>json("$.changed.averageWait")).isEqualTo(22.5);
+    }
+
+    @Test
+    void busyTimeIsMeasuredAgainstScheduledHours() throws Exception {
+        ownerDb.sql("DELETE FROM doctor_schedule WHERE doctor_id = ?").param(hospital.doctor).update();
+        ownerDb.sql("INSERT INTO doctor_schedule (organization_id, doctor_id, weekday, starts, ends) VALUES (?, ?, 1, '09:00', '14:00')")
+                .params(hospital.id, hospital.doctor).update();
+        Browser admin = hospital.as("HOSPITAL_ADMIN");
+        // 100 minutes with patients in 300 scheduled minutes.
+        assertThat(admin.get(period("report")).<Integer>json("$.summary.busyPercent")).isEqualTo(33);
+        assertThat(admin.get(period("report")).<Integer>json("$.doctors[0].busyPercent")).isEqualTo(33);
+        ownerDb.sql("""
+                INSERT INTO doctor_time_off (organization_id, doctor_id, starts_at, ends_at)
+                VALUES (?, ?, '2026-12-07 12:20+05:30', '2026-12-07 18:00+05:30')
+                """).params(hospital.id, hospital.doctor).update();
+        assertThat(admin.get(period("report")).<Integer>json("$.summary.busyPercent")).isEqualTo(50);
+    }
+
+    @Test
+    void reportCanBeLimitedToADepartmentOrDoctor() throws Exception {
+        Browser admin = hospital.as("HOSPITAL_ADMIN");
+        for (String filter : List.of("&departmentId=" + hospital.department, "&doctorId=" + hospital.doctor)) {
+            assertThat(admin.get(period("report") + filter).<Integer>json("$.summary.served")).isEqualTo(10);
+        }
+        for (String filter : List.of("departmentId", "doctorId")) {
+            assertThat(admin.get(period("report") + "&" + filter + "=" + UUID.randomUUID())
+                    .<Integer>json("$.summary.served")).isZero();
+        }
     }
 
     @Test

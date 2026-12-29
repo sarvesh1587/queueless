@@ -2,6 +2,7 @@ package com.queueless.queue.application;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -10,6 +11,8 @@ import com.queueless.department.api.DepartmentDirectory;
 import com.queueless.department.api.DepartmentDirectory.DepartmentInfo;
 import com.queueless.doctor.api.DoctorDirectory;
 import com.queueless.doctor.api.DoctorDirectory.DoctorInfo;
+import com.queueless.notification.api.NotificationType;
+import com.queueless.notification.api.Notifications;
 import com.queueless.queue.domain.Queue;
 import com.queueless.queue.domain.QueueDay;
 import com.queueless.queue.domain.QueuePolicy;
@@ -45,12 +48,13 @@ public class QueueService {
     private final QueueJournal journal;
     private final DepartmentDirectory departments;
     private final DoctorDirectory doctors;
+    private final Notifications notifications;
     private final AuditRecorder audit;
     private final Clock clock;
 
     QueueService(QueueRepository queues, QueuePolicyRepository policies, QueueTokenRepository tokens, QueueDays days,
                  QueueAccess access, QueueJournal journal, DepartmentDirectory departments, DoctorDirectory doctors,
-                 AuditRecorder audit, Clock clock) {
+                 Notifications notifications, AuditRecorder audit, Clock clock) {
         this.queues = queues;
         this.policies = policies;
         this.tokens = tokens;
@@ -59,6 +63,7 @@ public class QueueService {
         this.journal = journal;
         this.departments = departments;
         this.doctors = doctors;
+        this.notifications = notifications;
         this.audit = audit;
         this.clock = clock;
     }
@@ -119,7 +124,12 @@ public class QueueService {
 
     @PreAuthorize(PAUSE)
     public void pause(CurrentUser user, UUID id, String reason) {
-        control(user, id, "QUEUE_PAUSED", day -> day.pause(reason));
+        control(user, id, "QUEUE_PAUSED", day -> {
+            day.pause(reason);
+            tokens.findByQueueDayIdAndStatusIn(day.getId(), List.of(TokenStatus.WAITING)).forEach(token ->
+                    notifications.toPatient(token.getPatientId(), NotificationType.QUEUE_DELAYED,
+                            Map.of("code", token.getCode())));
+        });
     }
 
     @PreAuthorize(PAUSE)

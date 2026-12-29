@@ -17,7 +17,8 @@ createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={createQueryClient()}>
       <RouterProvider router={createBrowserRouter(routes)} />
-      <Toaster position="bottom-right" style={{ fontFamily: 'inherit' }} mobileOffset={{ bottom: 88 }} />
+      {/* At the top, away from the token menus and the phone navigation. */}
+      <Toaster position="top-center" style={{ fontFamily: 'inherit' }} />
     </QueryClientProvider>
   </StrictMode>,
 )

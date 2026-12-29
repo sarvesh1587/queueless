@@ -1748,6 +1748,8 @@ export interface components {
             visitChangePercent: number;
             /** Format: int32 */
             arrivalChangePercent: number;
+            /** Format: int32 */
+            openingChangeMinutes: number;
         };
         Outcome: {
             /** Format: int32 */
@@ -1787,6 +1789,8 @@ export interface components {
             visitChangePercent: number;
             /** Format: int32 */
             arrivalChangePercent: number;
+            /** Format: int32 */
+            openingChangeMinutes: number;
         };
         CreateQueueRequest: {
             /** Format: uuid */
@@ -2373,6 +2377,8 @@ export interface components {
             pausedReason?: string;
             now: components["schemas"]["NowServing"][];
             next: string[];
+            /** @description Called before those, latest first */
+            recent: string[];
             /** Format: int32 */
             waiting: number;
         };
@@ -2507,7 +2513,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            type: "APPOINTMENT_BOOKED" | "APPOINTMENT_MOVED" | "APPOINTMENT_CANCELLED" | "APPOINTMENT_REMINDER" | "APPOINTMENT_MISSED" | "DOCTOR_AWAY" | "TOKEN_APPROACHING" | "TOKEN_CALLED" | "SLOT_OFFERED" | "URGENT_WAITING";
+            type: "APPOINTMENT_BOOKED" | "APPOINTMENT_MOVED" | "APPOINTMENT_CANCELLED" | "APPOINTMENT_REMINDER" | "APPOINTMENT_MISSED" | "DOCTOR_AWAY" | "TOKEN_APPROACHING" | "TOKEN_CALLED" | "QUEUE_DELAYED" | "SLOT_OFFERED" | "URGENT_WAITING";
             title: string;
             body: string;
             read: boolean;
@@ -2648,6 +2654,11 @@ export interface components {
             averageVisit?: number;
             /** Format: double */
             rating?: number;
+            /**
+             * Format: int32
+             * @description Doctors only
+             */
+            busyPercent?: number;
         };
         Hour: {
             /** Format: int32 */
@@ -2693,6 +2704,11 @@ export interface components {
             ratings: number;
             /** Format: double */
             estimateError?: number;
+            /**
+             * Format: int32
+             * @description Share of their scheduled hours that doctors spent with patients
+             */
+            busyPercent?: number;
         };
     };
     responses: never;
@@ -5337,6 +5353,8 @@ export interface operations {
         parameters: {
             query: {
                 branchId?: string;
+                departmentId?: string;
+                doctorId?: string;
                 from: string;
                 to: string;
             };
@@ -5361,6 +5379,8 @@ export interface operations {
         parameters: {
             query: {
                 branchId?: string;
+                departmentId?: string;
+                doctorId?: string;
                 from: string;
                 to: string;
             };

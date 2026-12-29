@@ -22,6 +22,8 @@ const { reports } = text
 
 const minutes = (value?: number) => (value === undefined ? text.common.noValue : text.common.minutes(value))
 
+const percent = (value?: number) => (value === undefined ? text.common.noValue : `${value}%`)
+
 export function ReportsPage() {
   const id = useId()
   const { branches, branch } = useBranch()
@@ -29,9 +31,17 @@ export function ReportsPage() {
   const everywhere = !activeContext(useCurrentUser())?.branchName
   const day = today(branch?.timezone)
   const [branchId, setBranchId] = useState('')
+  const [departmentId, setDepartmentId] = useState('')
+  const [doctorId, setDoctorId] = useState('')
+  const departments = useGet<Schemas['DepartmentResponse'][]>('/departments').data ?? []
+  const doctors = useGet<Schemas['DoctorResponse'][]>('/doctors').data ?? []
   const [chosen, setChosen] = useState<{ from: string; to: string } | null>(null)
   const { from, to } = chosen ?? { from: addDays(day, -6), to: day }
-  const params = `from=${from}&to=${to}${branchId && `&branchId=${branchId}`}`
+  const offered = departments.filter((one) => !branchId || one.branchId === branchId)
+  const params = new URLSearchParams({ from, to })
+  if (branchId) params.set('branchId', branchId)
+  if (departmentId) params.set('departmentId', departmentId)
+  if (doctorId) params.set('doctorId', doctorId)
   const query = useGet<Report>(`/analytics/report?${params}`, { enabled: from !== '' && to !== '' })
   const download = useAction(async () => {
     const link = document.createElement('a')
@@ -90,17 +100,37 @@ export function ReportsPage() {
           </div>
         ))}
         {everywhere && branches.length > 1 && (
-          <div className="w-56">
-            <Select
-              aria-label={text.common.branch}
-              className="h-11"
-              placeholder={text.common.allBranches}
-              options={branches.map(({ id: value, name }) => ({ value, label: name }))}
-              value={branchId}
-              onChange={(event) => setBranchId(event.target.value)}
-            />
-          </div>
+          <Filter
+            label={text.common.branch}
+            all={text.common.allBranches}
+            items={branches}
+            value={branchId}
+            onChange={(next) => {
+              setBranchId(next)
+              setDepartmentId('')
+              setDoctorId('')
+            }}
+          />
         )}
+        <Filter
+          label={text.common.department}
+          all={reports.allDepartments}
+          items={offered}
+          value={departmentId}
+          onChange={(next) => {
+            setDepartmentId(next)
+            setDoctorId('')
+          }}
+        />
+        <Filter
+          label={text.common.doctor}
+          all={reports.allDoctors}
+          items={doctors
+            .filter((one) => (departmentId ? one.departmentId === departmentId : offered.some(({ id }) => id === one.departmentId)))
+            .map((one) => ({ id: one.id, name: one.displayName }))}
+          value={doctorId}
+          onChange={setDoctorId}
+        />
       </div>
       <Loaded query={query}>
         {(report) =>
@@ -115,6 +145,29 @@ export function ReportsPage() {
   )
 }
 
+interface FilterProps {
+  label: string
+  all: string
+  items: { id: string; name: string }[]
+  value: string
+  onChange: (id: string) => void
+}
+
+function Filter({ label, all, items, value, onChange }: FilterProps) {
+  return (
+    <div className="w-48">
+      <Select
+        aria-label={label}
+        className="h-11"
+        placeholder={all}
+        options={items.map((item) => ({ value: item.id, label: item.name }))}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </div>
+  )
+}
+
 function Results({ report }: { report: Report }) {
   const { summary } = report
   const tiles: [string, ReactNode, string?][] = [
@@ -122,14 +175,16 @@ function Results({ report }: { report: Report }) {
     [reports.tiles.averageWait, minutes(summary.averageWait)],
     [reports.tiles.longWait, minutes(summary.longWait)],
     [reports.tiles.averageVisit, minutes(summary.averageVisit)],
+    [reports.tiles.busy, percent(summary.busyPercent)],
     [reports.tiles.missed, reports.ofBooked(summary.missed, summary.issued)],
+    [reports.tiles.left, reports.ofBooked(summary.cancelled, summary.issued)],
     [reports.tiles.bookedMissed, reports.ofBooked(summary.bookedMissed, summary.booked)],
     [reports.tiles.rating, summary.rating ?? text.common.noValue, reports.ratings(summary.ratings)],
     [reports.tiles.estimateError, minutes(summary.estimateError)],
   ]
   return (
     <>
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {tiles.map(([label, value, note]) => (
           <div key={label} className="flex flex-col-reverse justify-end rounded-2xl bg-surface p-5 shadow-card">
             <dt className="text-sm text-ink-soft">
@@ -168,7 +223,7 @@ function Results({ report }: { report: Report }) {
         </ChartCard>
       </div>
       <Groups title={reports.departments} groups={report.departments} />
-      <Groups title={reports.doctors} groups={report.doctors} />
+      <Groups title={reports.doctors} groups={report.doctors} withBusy />
     </>
   )
 }
@@ -186,7 +241,7 @@ function ChartCard({ title, chart, children }: { title: string; chart: ReactNode
   )
 }
 
-function Groups({ title, groups }: { title: string; groups: Report['doctors'] }) {
+function Groups({ title, groups, withBusy }: { title: string; groups: Report['doctors']; withBusy?: boolean }) {
   if (groups.length === 0) return null
   return (
     <section className="space-y-3">
@@ -201,6 +256,9 @@ function Groups({ title, groups }: { title: string; groups: Report['doctors'] })
           { head: reports.missed, end: true, cell: (group) => group.missed },
           { head: reports.averageWait, end: true, cell: (group) => minutes(group.averageWait) },
           { head: reports.averageVisit, end: true, cell: (group) => minutes(group.averageVisit) },
+          ...(withBusy
+            ? [{ head: reports.busy, end: true, cell: (group: Report['doctors'][number]) => percent(group.busyPercent) }]
+            : []),
           { head: reports.rating, end: true, cell: (group) => group.rating ?? text.common.noValue },
         ]}
       />

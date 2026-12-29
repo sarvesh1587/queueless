@@ -32,7 +32,8 @@ function csrfToken() {
 }
 
 async function send(method: Method, path: string, body?: unknown, key?: string): Promise<Response> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  // Errors are JSON, also where the answer itself is a file.
+  const headers: Record<string, string> = { Accept: path.includes('.csv') ? 'text/csv, application/json' : 'application/json' }
   if (key) headers['Idempotency-Key'] = key
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (method !== 'GET') {

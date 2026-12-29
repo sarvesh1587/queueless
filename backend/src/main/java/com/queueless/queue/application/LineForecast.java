@@ -49,11 +49,12 @@ class LineForecast {
     private final ExpectedArrivals arrivals;
     private final ServiceTimeStats stats;
     private final WaitTimeEstimator estimator;
+    private final ForecastCache cache;
     private final Clock clock;
 
     LineForecast(QueuePolicyRepository policies, QueueRepository queues, DoctorDirectory doctors,
                  DepartmentDirectory departments, ExpectedArrivals arrivals, ServiceTimeStats stats,
-                 WaitTimeEstimator estimator, Clock clock) {
+                 WaitTimeEstimator estimator, ForecastCache cache, Clock clock) {
         this.policies = policies;
         this.queues = queues;
         this.doctors = doctors;
@@ -61,6 +62,7 @@ class LineForecast {
         this.arrivals = arrivals;
         this.stats = stats;
         this.estimator = estimator;
+        this.cache = cache;
         this.clock = clock;
     }
 
@@ -79,6 +81,13 @@ class LineForecast {
         if (waiting.isEmpty()) {
             return new Forecast(List.of(), Map.of());
         }
+        Set<UUID> people = waiting.stream().map(WaitingToken::id).collect(Collectors.toSet());
+        return cache.get(day.getId(), day.getRevision(), policy.getVersion(), now, people,
+                () -> calculate(queue, day, active, waiting, policy, now));
+    }
+
+    private Forecast calculate(Queue queue, QueueDay day, List<QueueToken> active, List<WaitingToken> waiting,
+                               QueuePolicy policy, Instant now) {
         List<UUID> line = new QueueRanker(policy.ranking()).line(waiting, now, day.getStreak()).stream()
                 .map(WaitingToken::id).toList();
         if (day.getStatus() != QueueDay.Status.OPEN || waiting.size() > LONGEST_LINE) {

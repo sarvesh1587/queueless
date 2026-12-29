@@ -113,7 +113,18 @@ function LaneBoard({ lane, now }: { lane: Board['lanes'][number]; now: number })
           ))}
         </ul>
       )}
-      <div className="mt-auto flex items-baseline gap-5 border-t border-white/20 pt-[1vw] text-[max(1.1rem,1.6vw)]">
+      <div className="mt-auto">
+      {lane.recent.length > 0 && (
+        <p className="flex gap-5 pt-[1vw] pb-[0.8vw] text-[max(1rem,1.3vw)] tabular-nums">
+          <span className="text-accent-soft">{text.display.recent}</span>
+          <span className="flex flex-wrap gap-x-5">
+            {lane.recent.map((code) => (
+              <span key={code}>{code}</span>
+            ))}
+          </span>
+        </p>
+      )}
+      <div className="flex items-baseline gap-5 border-t border-white/20 pt-[1vw] text-[max(1.1rem,1.6vw)]">
         <span className="text-accent-soft">{text.display.next}</span>
         <span className="flex flex-1 flex-wrap gap-x-5 font-bold tabular-nums">
           {lane.next.map((code) => (
@@ -121,6 +132,7 @@ function LaneBoard({ lane, now }: { lane: Board['lanes'][number]; now: number })
           ))}
         </span>
         <span className="text-[max(0.9rem,1.1vw)] text-accent-soft">{text.display.waiting(lane.waiting)}</span>
+      </div>
       </div>
     </section>
   )

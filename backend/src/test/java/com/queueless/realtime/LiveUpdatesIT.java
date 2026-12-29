@@ -152,6 +152,8 @@ class LiveUpdatesIT extends IntegrationTest {
         Ear ear = new Ear();
         connect(desk, ear, null).send("/topic/branches." + hospital.branch, new byte[] {1});
         assertThat(ear.next()).isEqualTo("refused");
+        // The public address differs from the port this test connects to, as it does behind nginx.
+        assertThat(connect(desk, new Ear(), "https://queueless.test").isConnected()).isTrue();
         assertThatThrownBy(() -> connect(desk, new Ear(), "https://evil.example")).hasMessageContaining("403");
     }
 }

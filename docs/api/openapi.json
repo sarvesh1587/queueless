@@ -3229,6 +3229,22 @@
             "format" : "uuid"
           }
         }, {
+          "name" : "departmentId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "doctorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
           "name" : "from",
           "in" : "query",
           "required" : true,
@@ -3265,6 +3281,22 @@
         "operationId" : "export",
         "parameters" : [ {
           "name" : "branchId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "departmentId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "doctorId",
           "in" : "query",
           "required" : false,
           "schema" : {
@@ -3810,9 +3842,15 @@
             "format" : "int32",
             "maximum" : 200,
             "minimum" : -90
+          },
+          "openingChangeMinutes" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 180,
+            "minimum" : -180
           }
         },
-        "required" : [ "arrivalChangePercent", "date", "doctors", "queueId", "visitChangePercent" ]
+        "required" : [ "arrivalChangePercent", "date", "doctors", "openingChangeMinutes", "queueId", "visitChangePercent" ]
       },
       "Outcome" : {
         "type" : "object",
@@ -3891,9 +3929,13 @@
           "arrivalChangePercent" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "openingChangeMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "arrivalChangePercent", "date", "doctors", "queueId", "visitChangePercent" ]
+        "required" : [ "arrivalChangePercent", "date", "doctors", "openingChangeMinutes", "queueId", "visitChangePercent" ]
       },
       "CreateQueueRequest" : {
         "type" : "object",
@@ -5435,12 +5477,19 @@
               "type" : "string"
             }
           },
+          "recent" : {
+            "type" : "array",
+            "description" : "Called before those, latest first",
+            "items" : {
+              "type" : "string"
+            }
+          },
           "waiting" : {
             "type" : "integer",
             "format" : "int32"
           }
         },
-        "required" : [ "name", "next", "now", "queueId", "status", "waiting" ]
+        "required" : [ "name", "next", "now", "queueId", "recent", "status", "waiting" ]
       },
       "NowServing" : {
         "type" : "object",
@@ -5761,7 +5810,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "APPOINTMENT_BOOKED", "APPOINTMENT_MOVED", "APPOINTMENT_CANCELLED", "APPOINTMENT_REMINDER", "APPOINTMENT_MISSED", "DOCTOR_AWAY", "TOKEN_APPROACHING", "TOKEN_CALLED", "SLOT_OFFERED", "URGENT_WAITING" ]
+            "enum" : [ "APPOINTMENT_BOOKED", "APPOINTMENT_MOVED", "APPOINTMENT_CANCELLED", "APPOINTMENT_REMINDER", "APPOINTMENT_MISSED", "DOCTOR_AWAY", "TOKEN_APPROACHING", "TOKEN_CALLED", "QUEUE_DELAYED", "SLOT_OFFERED", "URGENT_WAITING" ]
           },
           "title" : {
             "type" : "string"
@@ -6122,6 +6171,11 @@
           "rating" : {
             "type" : "number",
             "format" : "double"
+          },
+          "busyPercent" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Doctors only"
           }
         },
         "required" : [ "id", "missed", "name", "served" ]
@@ -6235,6 +6289,11 @@
           "estimateError" : {
             "type" : "number",
             "format" : "double"
+          },
+          "busyPercent" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Share of their scheduled hours that doctors spent with patients"
           }
         },
         "required" : [ "booked", "bookedMissed", "cancelled", "issued", "missed", "ratings", "served" ]
