@@ -28,4 +28,9 @@ class SmtpEmailSender implements EmailSender {
         mail.setText(message.body());
         mailSender.send(mail);
     }
+
+    @Override
+    public boolean delivers() {
+        return true;
+    }
 }

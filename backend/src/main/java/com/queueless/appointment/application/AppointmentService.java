@@ -28,6 +28,7 @@ import com.queueless.department.api.DepartmentDirectory.DepartmentInfo;
 import com.queueless.department.api.DepartmentDirectory.VisitType;
 import com.queueless.doctor.api.DoctorDirectory;
 import com.queueless.doctor.api.DoctorDirectory.DoctorInfo;
+import com.queueless.notification.api.NotificationType;
 import com.queueless.patient.api.PatientDirectory;
 import com.queueless.patient.api.PatientDirectory.PatientInfo;
 import com.queueless.queue.api.CheckIns;
@@ -51,13 +52,14 @@ public class AppointmentService {
     private final DepartmentDirectory departments;
     private final BranchDirectory branches;
     private final CheckIns line;
+    private final AppointmentNotices notices;
     private final AuditRecorder audit;
     private final RateLimiter limiter;
     private final Clock clock;
 
     AppointmentService(AppointmentRepository appointments, BookingCalendar calendar, PatientDirectory patients,
                        DoctorDirectory doctors, DepartmentDirectory departments, BranchDirectory branches,
-                       CheckIns line, AuditRecorder audit, RateLimiter limiter, Clock clock) {
+                       CheckIns line, AppointmentNotices notices, AuditRecorder audit, RateLimiter limiter, Clock clock) {
         this.appointments = appointments;
         this.calendar = calendar;
         this.patients = patients;
@@ -65,6 +67,7 @@ public class AppointmentService {
         this.departments = departments;
         this.branches = branches;
         this.line = line;
+        this.notices = notices;
         this.audit = audit;
         this.limiter = limiter;
         this.clock = clock;
@@ -87,6 +90,7 @@ public class AppointmentService {
         Appointment saved = calendar.place(service, new Appointment(service.place(), patient.id(), consultationTypeId,
                 start, start.plus(service.length()), user.userId()));
         audit.record(user.userId(), "APPOINTMENT_BOOKED", "APPOINTMENT", saved.getId());
+        notices.tell(saved, NotificationType.APPOINTMENT_BOOKED);
         return view(user, saved);
     }
 
@@ -102,6 +106,7 @@ public class AppointmentService {
         Appointment appointment = locked(user, id);
         checkNotInQueue(appointment);
         appointment.cancel(reason);
+        notices.tell(appointment, NotificationType.APPOINTMENT_CANCELLED);
         return saved(user, appointment, "APPOINTMENT_CANCELLED");
     }
 
@@ -117,6 +122,7 @@ public class AppointmentService {
         appointments.saveAndFlush(old);
         Appointment saved = calendar.place(service, replacement);
         audit.record(user.userId(), "APPOINTMENT_RESCHEDULED", "APPOINTMENT", saved.getId());
+        notices.tell(saved, NotificationType.APPOINTMENT_MOVED);
         return view(user, saved);
     }
 

@@ -17,7 +17,7 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
 class ArchitectureTest {
 
     private static final List<String> MODULES = List.of("auth", "organization", "branch", "department", "doctor",
-            "patient", "appointment", "queue", "scheduling", "notification", "analytics", "audit");
+            "patient", "appointment", "queue", "scheduling", "notification", "analytics", "audit", "realtime");
 
     /** A module may use another module's api package and nothing else of it. */
     @ArchTest

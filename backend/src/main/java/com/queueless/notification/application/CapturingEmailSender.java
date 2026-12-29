@@ -38,4 +38,9 @@ class CapturingEmailSender implements EmailSender {
         }
         log.info("Email captured in {}. It was NOT sent, because MAIL_MODE is capture.", file);
     }
+
+    @Override
+    public boolean delivers() {
+        return false;
+    }
 }

@@ -12,6 +12,7 @@ import com.queueless.queue.persistence.QueueTokenRepository;
 import com.queueless.shared.error.BusinessException;
 import com.queueless.shared.error.Constraints;
 import com.queueless.shared.error.ErrorCode;
+import com.queueless.shared.messaging.Outbox;
 import com.queueless.shared.tenancy.TenantContext;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -25,11 +26,13 @@ class QueueJournal {
     private final QueueTokenRepository tokens;
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher events;
+    private final Outbox outbox;
 
-    QueueJournal(QueueTokenRepository tokens, JdbcClient jdbc, ApplicationEventPublisher events) {
+    QueueJournal(QueueTokenRepository tokens, JdbcClient jdbc, ApplicationEventPublisher events, Outbox outbox) {
         this.tokens = tokens;
         this.jdbc = jdbc;
         this.events = events;
+        this.outbox = outbox;
     }
 
     void record(QueueToken token, String type, TokenStatus from, UUID actorId, String reason) {
@@ -51,7 +54,7 @@ class QueueJournal {
     /** Call once per command, last. */
     void changed(Queue queue, QueueDay day) {
         day.touch();
-        events.publishEvent(new QueueChanged(queue.getId(), queue.getBranchId(), day.getRevision()));
+        outbox.add(QueueChanged.TYPE, new QueueChanged(queue.getId(), queue.getBranchId(), day.getRevision()));
     }
 
     private void save(QueueToken token) {

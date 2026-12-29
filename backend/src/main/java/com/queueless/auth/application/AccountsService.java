@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -87,6 +88,14 @@ class AccountsService implements Accounts, ActorNames {
     @Transactional(propagation = Propagation.MANDATORY)
     public void revoke(UUID userId, String role, UUID organizationId) {
         assignments.remove(userId, role, organizationId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> holders(UUID organizationId, UUID branchId, Collection<String> roles) {
+        return assignments.findByOrganizationIdAndRoleCodeInOrderByCreatedAt(organizationId, roles).stream()
+                .filter(a -> a.getBranchId() == null || a.getBranchId().equals(branchId))
+                .map(RoleAssignment::getUserId).distinct().toList();
     }
 
     @Override

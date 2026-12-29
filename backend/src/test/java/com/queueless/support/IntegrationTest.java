@@ -32,14 +32,16 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
 import org.testcontainers.utility.MountableFile;
 
 /**
  * Runs against real PostgreSQL and Redis containers, shared by the whole test run. The database roles come from the
  * same script as in Docker Compose, so tests hit row-level security exactly as the deployed application does.
  */
-@SpringBootTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @Import(IntegrationTest.ClockConfiguration.class)
 public abstract class IntegrationTest {
@@ -55,11 +57,12 @@ public abstract class IntegrationTest {
     private static final GenericContainer<?> REDIS = new GenericContainer<>("redis:8")
             .withExposedPorts(6379).waitingFor(Wait.forListeningPort());
 
+    protected static final RabbitMQContainer RABBIT = new RabbitMQContainer("rabbitmq:4.4");
+
     private static final Path MAIL = Path.of("target/test-mail");
 
     static {
-        POSTGRES.start();
-        REDIS.start();
+        Startables.deepStart(POSTGRES, REDIS, RABBIT).join();
     }
 
     @DynamicPropertySource
@@ -71,6 +74,13 @@ public abstract class IntegrationTest {
         registry.add("DB_OWNER_PASSWORD", () -> "owner-test-password");
         registry.add("REDIS_HOST", REDIS::getHost);
         registry.add("REDIS_PORT", () -> REDIS.getMappedPort(6379));
+        registry.add("RABBITMQ_HOST", RABBIT::getHost);
+        registry.add("RABBITMQ_PORT", RABBIT::getAmqpPort);
+        registry.add("RABBITMQ_USER", RABBIT::getAdminUsername);
+        registry.add("RABBITMQ_PASSWORD", RABBIT::getAdminPassword);
+        registry.add("queueless.messaging.retry-delays", () -> "100ms, 100ms");
+        // Tests start each job themselves.
+        registry.add("JOBS_ENABLED", () -> "false");
         registry.add("JWT_SECRET", () -> "test-only-secret-that-is-long-enough-for-hs256");
         registry.add("PUBLIC_URL", () -> "https://queueless.test");
         registry.add("MAIL_CAPTURE_DIR", MAIL::toString);
@@ -83,6 +93,11 @@ public abstract class IntegrationTest {
         @Primary
         TestClock testClock() {
             return new TestClock();
+        }
+
+        @Bean
+        FlakyConsumer flakyConsumer() {
+            return new FlakyConsumer();
         }
     }
 
@@ -158,6 +173,26 @@ public abstract class IntegrationTest {
             Thread.sleep(50);
         }
         throw new AssertionError("No such email was captured");
+    }
+
+    /** Repeats a check until it passes, for work that happens after the response. */
+    protected static void eventually(ThrowingRunnable check) throws Exception {
+        long deadline = System.nanoTime() + Duration.ofSeconds(15).toNanos();
+        while (true) {
+            try {
+                check.run();
+                return;
+            } catch (AssertionError | RuntimeException ex) {
+                if (System.nanoTime() > deadline) {
+                    throw ex;
+                }
+                Thread.sleep(50);
+            }
+        }
+    }
+
+    protected interface ThrowingRunnable {
+        void run() throws Exception;
     }
 
     protected Browser newBrowser() {

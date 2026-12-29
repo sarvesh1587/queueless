@@ -45,6 +45,14 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
             """)
     List<Appointment> findExpected(Collection<UUID> doctorIds, Instant from, Instant to);
 
+    /** Row-level security keeps this native query within the hospital. */
+    @Query(value = """
+            SELECT id FROM appointment
+            WHERE status IN ('BOOKED', 'CONFIRMED') AND reminder_sent_at IS NULL AND starts_at > :now AND starts_at <= :until
+            ORDER BY starts_at LIMIT 200 FOR UPDATE SKIP LOCKED
+            """, nativeQuery = true)
+    List<UUID> lockForReminder(Instant now, Instant until);
+
     @Query("select a from Appointment a where a.patientId = :patientId order by a.startsAt desc limit 100")
     List<Appointment> findOfPatient(UUID patientId);
 }

@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -13,6 +14,8 @@ import com.queueless.department.api.DepartmentDirectory;
 import com.queueless.department.api.DepartmentDirectory.VisitType;
 import com.queueless.doctor.api.DoctorDirectory;
 import com.queueless.doctor.api.DoctorDirectory.DoctorInfo;
+import com.queueless.notification.api.NotificationType;
+import com.queueless.notification.api.Notifications;
 import com.queueless.patient.api.PatientDirectory;
 import com.queueless.patient.api.PatientDirectory.PatientInfo;
 import com.queueless.queue.api.CheckIns;
@@ -60,6 +63,7 @@ public class TokenService implements CheckIns {
     private final PatientDirectory patients;
     private final DoctorDirectory doctors;
     private final DepartmentDirectory departments;
+    private final Notifications notifications;
     private final AuditRecorder audit;
     private final RateLimiter limiter;
     private final Clock clock;
@@ -67,7 +71,8 @@ public class TokenService implements CheckIns {
     TokenService(QueueRepository queues, QueuePolicyRepository policies, QueueTokenRepository tokens,
                  ServiceCounterRepository counters, QueueDays days, QueueAccess access, QueueJournal journal,
                  ServiceTimeStats stats, PatientDirectory patients, DoctorDirectory doctors,
-                 DepartmentDirectory departments, AuditRecorder audit, RateLimiter limiter, Clock clock) {
+                 DepartmentDirectory departments, Notifications notifications, AuditRecorder audit, RateLimiter limiter,
+                 Clock clock) {
         this.queues = queues;
         this.policies = policies;
         this.tokens = tokens;
@@ -79,6 +84,7 @@ public class TokenService implements CheckIns {
         this.patients = patients;
         this.doctors = doctors;
         this.departments = departments;
+        this.notifications = notifications;
         this.audit = audit;
         this.limiter = limiter;
         this.clock = clock;
@@ -188,7 +194,15 @@ public class TokenService implements CheckIns {
         day.setStreak(new QueueRanker(policy(queue).ranking()).streakAfter(ranked, day.getStreak()));
         token.call(doctor.id(), room(queue, doctor, counterId), clock.instant());
         journal.record(token, "CALLED", from, actorId, reason);
+        tellPatient(token);
         journal.changed(queue, day);
+    }
+
+    private void tellPatient(QueueToken token) {
+        String room = token.getCounterId() == null ? "the reception desk"
+                : counters.findInTenant(token.getCounterId()).map(ServiceCounter::getName).orElseThrow();
+        notifications.toPatient(token.getPatientId(), NotificationType.TOKEN_CALLED,
+                Map.of("code", token.getCode(), "room", room));
     }
 
     /** A doctor calls for themselves. Reception calls for the queue's doctor, or names one for a shared queue. */
@@ -228,6 +242,7 @@ public class TokenService implements CheckIns {
         return change(user, tokenId, TokenAction.RECALL, (place, token) -> {
             token.call(token.getServingDoctorId(), token.getCounterId(), clock.instant());
             finish(place, token, "RECALLED", TokenStatus.CALLED, user, null);
+            tellPatient(token);
         });
     }
 

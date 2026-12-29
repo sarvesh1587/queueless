@@ -249,6 +249,27 @@ public class QueueToken extends EditableEntity {
         this.urgency = urgency;
     }
 
+    /** True the first time only, so a patient gets one such message. */
+    public boolean announceApproaching(Instant now) {
+        boolean first = approachingSentAt == null;
+        approachingSentAt = first ? now : approachingSentAt;
+        return first;
+    }
+
+    /** True once the token is urgent, has waited too long, and staff have not been told. */
+    public boolean raiseUrgentAlert(int afterMinutes, Instant now) {
+        boolean due = status == TokenStatus.WAITING && urgentAlertAt == null
+                && (urgency == Urgency.URGENT || urgency == Urgency.EMERGENCY)
+                && !waitStartsAt.plus(Duration.ofMinutes(afterMinutes)).isAfter(now);
+        urgentAlertAt = due ? now : urgentAlertAt;
+        return due;
+    }
+
+    /** Keeps the first estimate, to measure later how good it was. */
+    public void rememberEstimate(Instant expected) {
+        firstEtaAt = firstEtaAt == null ? expected : firstEtaAt;
+    }
+
     public WaitingToken toWaiting() {
         return new WaitingToken(getId(), number, urgency, onTime, returning, waitStartsAt);
     }

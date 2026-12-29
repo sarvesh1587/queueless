@@ -56,6 +56,8 @@ class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/api/v1/auth/**", "/api/v1/organizations/applications",
                                 "/api/v1/directory/**", "/api/v1/public/**").permitAll()
+                        // Waiting room screens have no login. Each subscription is checked on its own.
+                        .requestMatchers("/api/ws").permitAll()
                         .requestMatchers("/actuator/health/**").permitAll()
                         // Only served when API_DOCS_ENABLED is true.
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()

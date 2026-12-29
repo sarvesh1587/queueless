@@ -1,6 +1,7 @@
 package com.queueless.auth.api;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -22,6 +23,9 @@ public interface Accounts {
     void grant(UUID userId, String role, UUID organizationId, UUID branchId);
 
     void revoke(UUID userId, String role, UUID organizationId);
+
+    /** Everyone who holds one of these roles for the branch or for the whole hospital. */
+    List<UUID> holders(UUID organizationId, UUID branchId, Collection<String> roles);
 
     Map<UUID, Person> people(Collection<UUID> userIds);
 }

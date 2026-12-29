@@ -30,6 +30,14 @@ spring:
     timeout: 500ms
     connect-timeout: 500ms
   data.redis.repositories.enabled: false
+  rabbitmq:
+    host: ${RABBITMQ_HOST}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+    connection-timeout: 3s
+    # The relay waits for the broker's confirmation before it marks an event as published.
+    publisher-confirm-type: correlated
   mail:
     host: ${SMTP_HOST:localhost}
     port: ${SMTP_PORT:587}
@@ -55,6 +63,7 @@ management:
     # Neither outage stops the application from serving requests.
     redis.enabled: false
     mail.enabled: false
+    rabbit.enabled: false
 
 springdoc:
   api-docs.enabled: ${API_DOCS_ENABLED:false}
@@ -77,6 +86,17 @@ queueless:
     mode: ${MAIL_MODE:capture}
     from: ${MAIL_FROM:no-reply@queueless.local}
     capture-directory: ${MAIL_CAPTURE_DIR:var/mail}
+  sms:
+    # capture: write each message to a file and send nothing. http: post to a provider with a Twilio-style form API.
+    mode: ${SMS_MODE:capture}
+    capture-directory: ${MAIL_CAPTURE_DIR:var/mail}
+    url: ${SMS_URL:}
+    username: ${SMS_USERNAME:}
+    password: ${SMS_PASSWORD:}
+    from: ${SMS_FROM:}
+  messaging:
+    retry-delays: 10s, 1m, 10m
+  jobs.enabled: ${JOBS_ENABLED:true}
   public-url: ${PUBLIC_URL}
 
 logging.pattern.level: "%5p [%X{requestId:-}]"
