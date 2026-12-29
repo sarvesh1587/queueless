@@ -53,6 +53,26 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
             """, nativeQuery = true)
     List<UUID> lockForReminder(Instant now, Instant until);
 
+    @Query(value = """
+            SELECT id FROM appointment WHERE status = 'OFFERED' AND offer_expires_at <= :now
+            ORDER BY offer_expires_at LIMIT 200 FOR UPDATE SKIP LOCKED
+            """, nativeQuery = true)
+    List<UUID> lockExpiredOffers(Instant now);
+
+    @Query(value = """
+            SELECT id FROM appointment
+            WHERE department_id = :departmentId AND status IN ('BOOKED', 'CONFIRMED') AND starts_at <= :latestStart
+            ORDER BY starts_at LIMIT 200 FOR UPDATE SKIP LOCKED
+            """, nativeQuery = true)
+    List<UUID> lockMissed(UUID departmentId, Instant latestStart);
+
+    @Query("""
+            select count(a) > 0 from Appointment a
+            where a.patientId = :patientId and a.startsAt < :to and a.endsAt > :from
+              and a.status in ('OFFERED', 'BOOKED', 'CONFIRMED', 'CHECKED_IN')
+            """)
+    boolean isPatientTaken(UUID patientId, Instant from, Instant to);
+
     @Query("select a from Appointment a where a.patientId = :patientId order by a.startsAt desc limit 100")
     List<Appointment> findOfPatient(UUID patientId);
 }

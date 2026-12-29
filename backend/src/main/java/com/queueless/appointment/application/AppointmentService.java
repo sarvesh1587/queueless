@@ -53,13 +53,15 @@ public class AppointmentService {
     private final BranchDirectory branches;
     private final CheckIns line;
     private final AppointmentNotices notices;
+    private final WaitlistService waitlist;
     private final AuditRecorder audit;
     private final RateLimiter limiter;
     private final Clock clock;
 
     AppointmentService(AppointmentRepository appointments, BookingCalendar calendar, PatientDirectory patients,
                        DoctorDirectory doctors, DepartmentDirectory departments, BranchDirectory branches,
-                       CheckIns line, AppointmentNotices notices, AuditRecorder audit, RateLimiter limiter, Clock clock) {
+                       CheckIns line, AppointmentNotices notices, WaitlistService waitlist, AuditRecorder audit,
+                       RateLimiter limiter, Clock clock) {
         this.appointments = appointments;
         this.calendar = calendar;
         this.patients = patients;
@@ -68,6 +70,7 @@ public class AppointmentService {
         this.branches = branches;
         this.line = line;
         this.notices = notices;
+        this.waitlist = waitlist;
         this.audit = audit;
         this.limiter = limiter;
         this.clock = clock;
@@ -104,9 +107,10 @@ public class AppointmentService {
     @PreAuthorize(MANAGE_OR_SELF)
     public AppointmentView cancel(CurrentUser user, UUID id, String reason) {
         Appointment appointment = locked(user, id);
-        checkNotInQueue(appointment);
+        checkBookedByNow(appointment);
         appointment.cancel(reason);
         notices.tell(appointment, NotificationType.APPOINTMENT_CANCELLED);
+        waitlist.freed(appointment);
         return saved(user, appointment, "APPOINTMENT_CANCELLED");
     }
 
@@ -115,7 +119,7 @@ public class AppointmentService {
     public AppointmentView reschedule(CurrentUser user, UUID id, UUID doctorId, Instant start) {
         limitSelfService(user);
         Appointment old = locked(user, id);
-        checkNotInQueue(old);
+        checkBookedByNow(old);
         Service service = calendar.service(doctorId == null ? old.getDoctorId() : doctorId, old.getConsultationTypeId());
         checkBranch(user, service.doctor().branchId());
         Appointment replacement = old.moveTo(service.place(), start, start.plus(service.length()), user.userId());
@@ -123,6 +127,7 @@ public class AppointmentService {
         Appointment saved = calendar.place(service, replacement);
         audit.record(user.userId(), "APPOINTMENT_RESCHEDULED", "APPOINTMENT", saved.getId());
         notices.tell(saved, NotificationType.APPOINTMENT_MOVED);
+        waitlist.freed(old);
         return view(user, saved);
     }
 
@@ -210,7 +215,10 @@ public class AppointmentService {
     }
 
     /** After check-in the token decides what happens, so the two can never disagree. */
-    private static void checkNotInQueue(Appointment appointment) {
+    private static void checkBookedByNow(Appointment appointment) {
+        if (appointment.getStatus() == Status.OFFERED) {
+            throw new BusinessException(ErrorCode.RULE_VIOLATED, "Accept or decline the offer first.");
+        }
         if (appointment.getStatus() == Status.CHECKED_IN) {
             throw new BusinessException(ErrorCode.RULE_VIOLATED,
                     "This patient has already checked in. Cancel the token instead.");
