@@ -125,7 +125,7 @@ class AccessMatrixIT extends IntegrationTest {
             POST   /me/tokens/{token}/leave                 P
             POST   /me/tokens/{token}/feedback              P      {"rating":5}
             GET    /platform/usage                          S
-            GET    /platform/users?query=ab                 S
+            GET    /platform/users?email=ab                 S
             PATCH  /platform/users/{nobody}/status          S      {"status":"ACTIVE"}
             GET    /platform/organizations                  S
             PATCH  /platform/organizations/{nobody}/status  S      {"status":"ACTIVE","version":0}
@@ -192,7 +192,7 @@ class AccessMatrixIT extends IntegrationTest {
                 int status = call(role.getValue(), rule, path, foreign);
                 boolean allowed = rule.roles().indexOf(role.getKey()) >= 0;
                 boolean right = !allowed ? status == 403
-                        : namesRecord ? status == 404 || lists(rule, status, role.getKey())
+                        : namesRecord ? status == 404 || showsNothing(rule, status, role.getKey())
                         : status < 400 || status == 409 || status == 422;
                 if (!right) {
                     wrong.add("%s %s %s: %d".formatted(role.getKey(), rule.method(), rule.path(), status));
@@ -202,8 +202,14 @@ class AccessMatrixIT extends IntegrationTest {
         assertThat(wrong).isEmpty();
     }
 
-    /** An administrator covers all branches, so for a foreign branch these lists are simply empty. */
-    private static boolean lists(Rule rule, int status, char role) {
+    /**
+     * The branch in a new staff member is a choice in the form, so naming a foreign one is a form error. An
+     * administrator covers all branches, so for a foreign branch these lists are simply empty.
+     */
+    private static boolean showsNothing(Rule rule, int status, char role) {
+        if (rule.method().equals("POST") && rule.path().equals("/staff")) {
+            return status == 422 || status == 403;
+        }
         return role == 'A' && status == 200 && rule.method().equals("GET")
                 && (rule.path().startsWith("/queues/live") || rule.path().startsWith("/analytics"));
     }
