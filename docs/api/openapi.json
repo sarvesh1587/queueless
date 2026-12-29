@@ -261,7 +261,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/Entry"
+                    "$ref" : "#/components/schemas/WaitlistEntry"
                   }
                 }
               }
@@ -2939,7 +2939,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/Entry"
+                    "$ref" : "#/components/schemas/WaitlistEntry"
                   }
                 }
               }
@@ -4918,6 +4918,10 @@
             "type" : "string",
             "enum" : [ "SUPER_ADMIN", "HOSPITAL_ADMIN", "BRANCH_MANAGER", "RECEPTIONIST", "DOCTOR", "PATIENT" ]
           },
+          "organizationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
           "organizationName" : {
             "type" : "string"
           },
@@ -5092,7 +5096,7 @@
         },
         "required" : [ "active", "name", "timezone", "version" ]
       },
-      "Entry" : {
+      "WaitlistEntry" : {
         "type" : "object",
         "properties" : {
           "id" : {
@@ -5182,6 +5186,89 @@
         },
         "required" : [ "end", "start" ]
       },
+      "QueueEntry" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "WAITING", "CALLED", "IN_SERVICE", "ON_HOLD", "SKIPPED", "COMPLETED", "CANCELLED", "NO_SHOW" ]
+          },
+          "lane" : {
+            "type" : "string",
+            "enum" : [ "APPOINTMENT", "WALK_IN", "REMOTE" ]
+          },
+          "urgency" : {
+            "type" : "string",
+            "enum" : [ "ROUTINE", "PRIORITY", "URGENT", "EMERGENCY" ]
+          },
+          "returning" : {
+            "type" : "boolean"
+          },
+          "patientId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "patientName" : {
+            "type" : "string"
+          },
+          "patientNumber" : {
+            "type" : "string"
+          },
+          "visitType" : {
+            "type" : "string"
+          },
+          "queuedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "waitingSince" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "calledAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "doctorId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "room" : {
+            "type" : "string"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Place in line, starting at 1; only while waiting"
+          },
+          "estimatedWait" : {
+            "$ref" : "#/components/schemas/WaitRange",
+            "description" : "Empty while nobody can tell, for example when no doctor is working"
+          },
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "CALL", "RECALL", "SKIP", "HOLD", "RELEASE", "CANCEL", "NO_SHOW", "REASSIGN", "SET_URGENCY", "START", "COMPLETE" ]
+            }
+          }
+        },
+        "required" : [ "actions", "code", "id", "lane", "patientId", "patientName", "patientNumber", "queuedAt", "returning", "status", "urgency", "waitingSince" ]
+      },
       "QueueSnapshot" : {
         "type" : "object",
         "properties" : {
@@ -5258,7 +5345,7 @@
             "type" : "array",
             "description" : "Called and in the room first, then waiting in calling order, then held and skipped",
             "items" : {
-              "$ref" : "#/components/schemas/Entry"
+              "$ref" : "#/components/schemas/QueueEntry"
             }
           }
         },
@@ -5740,6 +5827,10 @@
       "DoctorDayResponse" : {
         "type" : "object",
         "properties" : {
+          "doctorId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
           "served" : {
             "type" : "integer",
             "format" : "int32"
@@ -5761,7 +5852,7 @@
             "format" : "double"
           }
         },
-        "required" : [ "missed", "served", "waiting" ]
+        "required" : [ "doctorId", "missed", "served", "waiting" ]
       },
       "Screen" : {
         "type" : "object",

@@ -11,7 +11,7 @@ export default defineConfig({
   server: {
     port: 5173,
     // Same origin for the browser, so cookies behave as they do behind nginx.
-    proxy: { '/api': process.env.API_PROXY_TARGET ?? 'http://localhost:8080' },
+    proxy: { '/api': { target: process.env.API_PROXY_TARGET ?? 'http://localhost:8080', ws: true } },
   },
   test: {
     environment: 'jsdom',

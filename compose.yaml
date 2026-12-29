@@ -36,6 +36,23 @@ services:
       retries: 20
     restart: unless-stopped
 
+  rabbitmq:
+    image: rabbitmq:4.4-management
+    # The data directory is named after the host, so a new container must keep the same name.
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Run scripts/setup-env again}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    ports: ["127.0.0.1:${RABBITMQ_UI_PORT:-15672}:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+    restart: unless-stopped
+
   backend:
     build: ./backend
     environment:
@@ -46,6 +63,9 @@ services:
       DB_APP_PASSWORD: ${DB_APP_PASSWORD}
       REDIS_HOST: redis
       REDIS_PASSWORD: ${REDIS_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?}
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
@@ -58,6 +78,12 @@ services:
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMS_MODE: ${SMS_MODE:-capture}
+      SMS_URL: ${SMS_URL:-}
+      SMS_USERNAME: ${SMS_USERNAME:-}
+      SMS_PASSWORD: ${SMS_PASSWORD:-}
+      SMS_FROM: ${SMS_FROM:-}
+      SAMPLE_DATA_PASSWORD: ${SAMPLE_DATA_PASSWORD:-}
       # Trusts X-Forwarded-For from the bundled nginx, which overwrites it.
       FORWARD_HEADERS_STRATEGY: native
     volumes:
@@ -66,6 +92,8 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+      # Only started, not healthy: the application works without the broker and catches up later.
+      rabbitmq: { condition: service_started }
     restart: unless-stopped
 
   frontend:
@@ -77,4 +105,5 @@ services:
 
 volumes:
   postgres-data:
+  rabbitmq-data:
   captured-mail:

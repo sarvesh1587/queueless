@@ -183,7 +183,7 @@ public class QueueBoard {
                 row.actorId() == null ? null : actors.get(row.actorId()), row.reason(), row.occurredAt())).toList();
     }
 
-    public record DoctorDay(int served, int waiting, int missed, Integer averageMinutes, Double rating) {
+    public record DoctorDay(UUID doctorId, int served, int waiting, int missed, Integer averageMinutes, Double rating) {
     }
 
     /** The signed-in doctor's numbers for today. */
@@ -201,7 +201,7 @@ public class QueueBoard {
             }
         }
         if (today == null) {
-            return new DoctorDay(0, 0, 0, null, null);
+            return new DoctorDay(self.id(), 0, 0, 0, null, null);
         }
         int people = waiting;
         return jdbc.sql("""
@@ -211,7 +211,7 @@ public class QueueBoard {
                        round(avg(f.rating), 1) AS rating
                 FROM queue_token t LEFT JOIN feedback f ON f.token_id = t.id
                 WHERE t.serving_doctor_id = ? AND t.service_date = ?
-                """).params(self.id(), today).query((rs, i) -> new DoctorDay(rs.getInt("served"), people,
+                """).params(self.id(), today).query((rs, i) -> new DoctorDay(self.id(), rs.getInt("served"), people,
                 rs.getInt("missed"), rs.getObject("minutes") == null ? null : rs.getInt("minutes"),
                 rs.getObject("rating") == null ? null : rs.getDouble("rating"))).single();
     }

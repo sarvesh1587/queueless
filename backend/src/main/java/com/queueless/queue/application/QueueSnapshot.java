@@ -24,7 +24,7 @@ public record QueueSnapshot(
         @Schema(description = "Called and in the room first, then waiting in calling order, then held and skipped")
         List<Entry> tokens) {
 
-    @Schema(requiredProperties = {"id", "code", "status", "lane", "urgency", "returning", "patientId", "patientName",
+    @Schema(name = "QueueEntry", requiredProperties = {"id", "code", "status", "lane", "urgency", "returning", "patientId", "patientName",
         "patientNumber", "queuedAt", "waitingSince", "actions"})
     public record Entry(
             UUID id, String code, TokenStatus status, QueueToken.Lane lane, Urgency urgency, boolean returning,

@@ -91,7 +91,7 @@ public class WaitlistService implements EventConsumer {
         this.clock = clock;
     }
 
-    @Schema(requiredProperties = {"id", "patientId", "patientName", "departmentId", "departmentName",
+    @Schema(name = "WaitlistEntry", requiredProperties = {"id", "patientId", "patientName", "departmentId", "departmentName",
         "consultationTypeId", "visitType", "dateFrom", "dateTo", "offered", "createdAt"})
     public record Entry(UUID id, UUID patientId, String patientName, UUID departmentId, String departmentName,
                         UUID doctorId, String doctorName, UUID consultationTypeId, String visitType, LocalDate dateFrom,

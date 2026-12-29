@@ -59,6 +59,12 @@ export function SignInPage() {
             {text.auth.registerLink}
           </Link>
         </span>
+        <Link
+          to="/register-hospital"
+          className="font-semibold text-link underline underline-offset-4 hover:text-accent"
+        >
+          {text.apply.link}
+        </Link>
       </div>
     </>
   )

@@ -100,8 +100,8 @@ class QueueController {
     record TokenHistoryResponse(String type, TokenStatus status, String actor, String reason, Instant at) {
     }
 
-    @Schema(requiredProperties = {"served", "waiting", "missed"})
-    record DoctorDayResponse(int served, int waiting, int missed, Integer averageMinutes, Double rating) {
+    @Schema(requiredProperties = {"doctorId", "served", "waiting", "missed"})
+    record DoctorDayResponse(UUID doctorId, int served, int waiting, int missed, Integer averageMinutes, Double rating) {
     }
 
     @GetMapping("/queues")
@@ -171,6 +171,6 @@ class QueueController {
     @GetMapping("/doctors/me/summary")
     DoctorDayResponse myDay(@AuthenticationPrincipal CurrentUser user) {
         QueueBoard.DoctorDay day = board.myDay(user);
-        return new DoctorDayResponse(day.served(), day.waiting(), day.missed(), day.averageMinutes(), day.rating());
+        return new DoctorDayResponse(day.doctorId(), day.served(), day.waiting(), day.missed(), day.averageMinutes(), day.rating());
     }
 }

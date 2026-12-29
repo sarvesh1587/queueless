@@ -1,11 +1,9 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
+import { fields } from '@/lib/fields'
 import { text } from '@/lib/i18n/en'
 
-// Zod otherwise tries to compile schemas with eval, which the Content-Security-Policy blocks.
-z.config({ jitless: true })
-
-const email = z.string().trim().max(254, text.validation.email).pipe(z.email(text.validation.email))
+const { email } = fields
 
 const newPassword = z
   .string()

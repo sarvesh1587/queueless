@@ -20,6 +20,11 @@
   --color-signal: #ffa36b;
   --color-signal-hover: #ffb68a;
 
+  /* Checked for colour blindness next to each other. */
+  --color-chart-1: #8a3f97;
+  --color-chart-2: #d1511b;
+  --color-urgent: #a63c0e;
+
   --color-danger: #a32a1c;
   --color-danger-tint: #fbebe8;
 

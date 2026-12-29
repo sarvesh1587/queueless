@@ -45,7 +45,7 @@ class MeController {
     }
 
     @Schema(requiredProperties = {"assignmentId", "role"})
-    record ContextResponse(UUID assignmentId, Role role, String organizationName, String branchName) {
+    record ContextResponse(UUID assignmentId, Role role, UUID organizationId, String organizationName, String branchName) {
     }
 
     enum Role { SUPER_ADMIN, HOSPITAL_ADMIN, BRANCH_MANAGER, RECEPTIONIST, DOCTOR, PATIENT }
@@ -86,6 +86,6 @@ class MeController {
 
     private static ContextResponse toResponse(RoleContext context) {
         return new ContextResponse(context.assignmentId(), Role.valueOf(context.role()),
-                context.organizationName(), context.branchName());
+                context.organizationId(), context.organizationName(), context.branchName());
     }
 }

@@ -96,6 +96,10 @@ queueless:
     from: ${SMS_FROM:}
   messaging:
     retry-delays: 10s, 1m, 10m
+  # An invented hospital to try things out. Empty means none. Never set it in production.
+  sample-data:
+    password: ${SAMPLE_DATA_PASSWORD:}
+    timezone: ${SAMPLE_DATA_TIMEZONE:Asia/Kolkata}
   jobs.enabled: ${JOBS_ENABLED:true}
   public-url: ${PUBLIC_URL}
 
