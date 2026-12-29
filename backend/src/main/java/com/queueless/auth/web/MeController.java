@@ -8,6 +8,7 @@ import com.queueless.auth.application.RoleContext;
 import com.queueless.auth.application.SessionService;
 import com.queueless.auth.domain.AppUser;
 import com.queueless.shared.security.CurrentUser;
+import com.queueless.shared.web.Phones;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -51,7 +52,7 @@ class MeController {
 
     record UpdateProfileRequest(
             @NotBlank @Size(min = 2, max = 120) String fullName,
-            @Pattern(regexp = AuthController.PHONE_PATTERN, message = AuthController.PHONE_MESSAGE) String phone,
+            @Pattern(regexp = Phones.PATTERN, message = Phones.MESSAGE) String phone,
             @NotNull Integer version) {
     }
 

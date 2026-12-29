@@ -50,6 +50,14 @@ public class AppUser extends EditableEntity {
         return status == Status.ACTIVE;
     }
 
+    public void changeStatus(Status next) {
+        this.status = next;
+    }
+
+    public Status getStatus() {
+        return status;
+    }
+
     public boolean isLockedAt(Instant now) {
         return lockedUntil != null && lockedUntil.isAfter(now);
     }

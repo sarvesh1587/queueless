@@ -15,14 +15,14 @@ import org.springframework.transaction.event.TransactionalEventListener;
  * whether the account exists.
  */
 @Component
-class PasswordResetMailer {
+class AccountMailer {
 
-    private static final Logger log = LoggerFactory.getLogger(PasswordResetMailer.class);
+    private static final Logger log = LoggerFactory.getLogger(AccountMailer.class);
 
     private final EmailSender emailSender;
     private final String publicUrl;
 
-    PasswordResetMailer(EmailSender emailSender, @Value("${queueless.public-url}") String publicUrl) {
+    AccountMailer(EmailSender emailSender, @Value("${queueless.public-url}") String publicUrl) {
         this.emailSender = emailSender;
         this.publicUrl = publicUrl;
     }
@@ -39,11 +39,30 @@ class PasswordResetMailer {
 
                 If this was not you, ignore this email. Your password has not changed.
                 """.formatted(PasswordResetService.LINK_TTL.toMinutes(), publicUrl, request.rawToken());
+        deliver(new EmailMessage(request.email(), "Reset your QueueLess password", body));
+    }
+
+    @Async
+    @TransactionalEventListener
+    void send(AccountsService.Invited invitation) {
+        String body = """
+                %s has added you to QueueLess.
+
+                Choose your password here. The link works once, for %d days:
+                %s/reset-password#token=%s
+
+                If it has expired, use "Forgot password" on the sign-in page.
+                """.formatted(invitation.hospitalName(), AccountsService.INVITATION_TTL.toDays(), publicUrl,
+                invitation.rawToken());
+        deliver(new EmailMessage(invitation.email(), "Your QueueLess account at " + invitation.hospitalName(), body));
+    }
+
+    private void deliver(EmailMessage message) {
         try {
-            emailSender.send(new EmailMessage(request.email(), "Reset your QueueLess password", body));
+            emailSender.send(message);
         } catch (MailException ex) {
             // The person can ask again. The cause can name the recipient, so only its type is logged.
-            log.error("Password reset email was not sent: {}", ex.getClass().getSimpleName());
+            log.error("Account email was not sent: {}", ex.getClass().getSimpleName());
         }
     }
 }

@@ -54,7 +54,8 @@ class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(requests -> requests
-                        .requestMatchers("/api/v1/auth/**").permitAll()
+                        .requestMatchers("/api/v1/auth/**", "/api/v1/organizations/applications",
+                                "/api/v1/directory/**", "/api/v1/public/**").permitAll()
                         .requestMatchers("/actuator/health/**").permitAll()
                         // Only served when API_DOCS_ENABLED is true.
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()

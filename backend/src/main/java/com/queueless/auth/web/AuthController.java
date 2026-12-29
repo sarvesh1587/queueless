@@ -8,6 +8,7 @@ import com.queueless.auth.domain.PasswordPolicy.AcceptablePassword;
 import com.queueless.shared.error.BusinessException;
 import com.queueless.shared.error.ErrorCode;
 import com.queueless.shared.security.SessionCookies;
+import com.queueless.shared.web.Phones;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -31,9 +32,6 @@ import org.springframework.web.bind.annotation.RestController;
 @ResponseStatus(HttpStatus.NO_CONTENT)
 class AuthController {
 
-    static final String PHONE_PATTERN = "^$|^\\+[1-9][0-9]{7,14}$";
-    static final String PHONE_MESSAGE = "Use the international format, such as +919812345678.";
-
     private final AccountService accounts;
     private final SessionService sessions;
     private final PasswordResetService passwordResets;
@@ -50,7 +48,7 @@ class AuthController {
     record RegisterRequest(
             @NotBlank @Email @Size(max = 254) String email,
             @NotBlank @Size(min = 2, max = 120) String fullName,
-            @Pattern(regexp = PHONE_PATTERN, message = PHONE_MESSAGE) String phone,
+            @Pattern(regexp = Phones.PATTERN, message = Phones.MESSAGE) String phone,
             @NotBlank @AcceptablePassword String password) {
     }
 

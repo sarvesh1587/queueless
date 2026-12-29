@@ -10,6 +10,12 @@ public class BusinessException extends RuntimeException {
         this.code = code;
     }
 
+    /** Explains this particular refusal. The text is shown to people, so it must name no patient. */
+    public BusinessException(ErrorCode code, String detail) {
+        super(detail);
+        this.code = code;
+    }
+
     public ErrorCode code() {
         return code;
     }

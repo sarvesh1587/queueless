@@ -1,0 +1,42 @@
+package com.queueless.appointment.persistence;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import com.queueless.appointment.domain.Appointment;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+
+public interface AppointmentRepository extends JpaRepository<Appointment, UUID> {
+
+    @Query("select a from Appointment a where a.id = :id")
+    Optional<Appointment> findInTenant(UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Appointment a where a.id = :id")
+    Optional<Appointment> findForUpdate(UUID id);
+
+    /** What takes up a doctor's time, including slots held for the waitlist. */
+    @Query("""
+            select a from Appointment a
+            where a.doctorId = :doctorId and a.startsAt < :to and a.endsAt > :from
+              and a.status in ('OFFERED', 'BOOKED', 'CONFIRMED', 'CHECKED_IN')
+            order by a.startsAt
+            """)
+    List<Appointment> findTaken(UUID doctorId, Instant from, Instant to);
+
+    @Query("""
+            select a from Appointment a
+            where a.branchId = :branchId and a.startsAt >= :from and a.startsAt < :to
+              and (:doctorId is null or a.doctorId = :doctorId) and a.status <> 'OFFERED'
+            order by a.startsAt, a.id
+            """)
+    List<Appointment> findOfDay(UUID branchId, Instant from, Instant to, UUID doctorId);
+
+    @Query("select a from Appointment a where a.patientId = :patientId order by a.startsAt desc limit 100")
+    List<Appointment> findOfPatient(UUID patientId);
+}

@@ -1,7 +1,9 @@
 package com.queueless.organization.application;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -28,5 +30,29 @@ class OrganizationDirectoryService implements OrganizationDirectory {
         }
         return organizations.findByIdInAndStatus(ids, Organization.Status.ACTIVE).stream()
                 .collect(Collectors.toMap(Organization::getId, Organization::getName));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> activeIds() {
+        return organizations.findByStatusOrderByName(Organization.Status.ACTIVE).stream()
+                .map(Organization::getId).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OrganizationInfo> active() {
+        return organizations.findByStatusOrderByName(Organization.Status.ACTIVE).stream()
+                .map(OrganizationDirectoryService::info).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<OrganizationInfo> activeBySlug(String slug) {
+        return organizations.findBySlugAndStatus(slug, Organization.Status.ACTIVE).map(OrganizationDirectoryService::info);
+    }
+
+    private static OrganizationInfo info(Organization organization) {
+        return new OrganizationInfo(organization.getId(), organization.getName(), organization.getSlug());
     }
 }

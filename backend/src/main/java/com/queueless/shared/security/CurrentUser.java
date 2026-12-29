@@ -15,4 +15,13 @@ public record CurrentUser(
         UUID organizationId,
         UUID branchId,
         Set<String> permissions) {
+
+    public boolean may(String permission) {
+        return permissions.contains(permission);
+    }
+
+    /** Whether the role covers a branch. Hospital-wide roles have none of their own and cover all. */
+    public boolean coversBranch(UUID branch) {
+        return branchId == null || branchId.equals(branch);
+    }
 }

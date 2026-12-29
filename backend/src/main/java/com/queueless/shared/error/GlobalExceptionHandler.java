@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -29,7 +30,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler
     ResponseEntity<ProblemDetail> business(BusinessException ex) {
-        return respond(ex.code());
+        ErrorCode code = ex.code();
+        return ResponseEntity.status(code.status()).body(Problems.of(code, code.status(), ex.getMessage()));
+    }
+
+    /** A row lock was not free within the time limit, or PostgreSQL ended a deadlock. Nothing was changed. */
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> busy(PessimisticLockingFailureException ex) {
+        return respond(ErrorCode.BUSY);
     }
 
     @ExceptionHandler
@@ -44,9 +52,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler
     ResponseEntity<ProblemDetail> constraint(DataIntegrityViolationException ex) {
-        // The driver's message quotes column values, which can be patient data, so only the type is logged.
-        log.warn("Database constraint refused a write: {}", ex.getClass().getSimpleName());
-        return respond(ErrorCode.CONFLICT);
+        // The driver's message quotes column values, which can be patient data, so only the constraint is logged.
+        String constraint = Constraints.violated(ex);
+        log.warn("Database constraint refused a write: {}", constraint);
+        return respond(constraint.endsWith("_unique") ? ErrorCode.ALREADY_EXISTS : ErrorCode.CONFLICT);
     }
 
     @ExceptionHandler

@@ -1,13 +1,28 @@
 package com.queueless.support;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.function.IntFunction;
+import java.util.stream.IntStream;
 
 import com.queueless.shared.security.AccessTokens;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -26,6 +41,7 @@ import org.testcontainers.utility.MountableFile;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(IntegrationTest.ClockConfiguration.class)
 public abstract class IntegrationTest {
 
     protected static final String PASSWORD = "correct horse battery";
@@ -38,6 +54,8 @@ public abstract class IntegrationTest {
     @SuppressWarnings("resource") // Stopped by Testcontainers when the run ends.
     private static final GenericContainer<?> REDIS = new GenericContainer<>("redis:8")
             .withExposedPorts(6379).waitingFor(Wait.forListeningPort());
+
+    private static final Path MAIL = Path.of("target/test-mail");
 
     static {
         POSTGRES.start();
@@ -55,10 +73,21 @@ public abstract class IntegrationTest {
         registry.add("REDIS_PORT", () -> REDIS.getMappedPort(6379));
         registry.add("JWT_SECRET", () -> "test-only-secret-that-is-long-enough-for-hs256");
         registry.add("PUBLIC_URL", () -> "https://queueless.test");
-        registry.add("MAIL_CAPTURE_DIR", () -> "target/test-mail");
+        registry.add("MAIL_CAPTURE_DIR", MAIL::toString);
         registry.add("API_DOCS_ENABLED", () -> "true");
     }
 
+    @TestConfiguration
+    static class ClockConfiguration {
+        @Bean
+        @Primary
+        TestClock testClock() {
+            return new TestClock();
+        }
+    }
+
+    @Autowired
+    protected TestClock clock;
     @Autowired
     protected MockMvc mvc;
     /** Connects as the restricted application role, like the application does. */
@@ -86,6 +115,51 @@ public abstract class IntegrationTest {
         });
     }
 
+    @BeforeEach
+    void useRealTime() {
+        clock.reset();
+    }
+
+    protected Hospital hospital(String name) {
+        return new Hospital(this, ownerDb, name);
+    }
+
+    /** Runs the work on many threads that all start together. */
+    protected static <T> List<T> inParallel(int times, IntFunction<Callable<T>> work) throws Exception {
+        CountDownLatch start = new CountDownLatch(1);
+        try (var pool = Executors.newFixedThreadPool(times)) {
+            List<Future<T>> results = IntStream.range(0, times).mapToObj(i -> pool.submit(() -> {
+                start.await();
+                return work.apply(i).call();
+            })).toList();
+            start.countDown();
+            List<T> values = new ArrayList<>();
+            for (Future<T> result : results) {
+                values.add(result.get());
+            }
+            return values;
+        }
+    }
+
+    /** The text of the newest captured email to someone. Mail leaves on another thread, so this waits for it. */
+    protected static String emailTo(String address, String containing) throws Exception {
+        long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+        while (System.nanoTime() < deadline) {
+            if (Files.isDirectory(MAIL)) {
+                try (var files = Files.list(MAIL)) {
+                    for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {
+                        String text = Files.readString(file);
+                        if (text.contains("To: " + address) && text.contains(containing)) {
+                            return text;
+                        }
+                    }
+                }
+            }
+            Thread.sleep(50);
+        }
+        throw new AssertionError("No such email was captured");
+    }
+
     protected Browser newBrowser() {
         return new Browser(mvc);
     }
@@ -101,7 +175,7 @@ public abstract class IntegrationTest {
         return "user-" + UUID.randomUUID() + "@example.com";
     }
 
-    protected UUID createUser(String email) {
+    public UUID createUser(String email) {
         return ownerDb.sql("INSERT INTO app_user (email, full_name, password_hash) VALUES (?, 'Test Person', ?) RETURNING id")
                 .params(email, SharedHash.get(passwordEncoder)).query(UUID.class).single();
     }
@@ -116,7 +190,7 @@ public abstract class IntegrationTest {
                 .params(organizationId, "Branch " + code, code).query(UUID.class).single();
     }
 
-    protected UUID assignRole(UUID userId, String role, UUID organizationId, UUID branchId) {
+    public UUID assignRole(UUID userId, String role, UUID organizationId, UUID branchId) {
         return ownerDb.sql("""
                 INSERT INTO role_assignment (user_id, role_code, organization_id, branch_id)
                 VALUES (?, ?, ?, ?) RETURNING id

@@ -1,16 +1,9 @@
 package com.queueless.auth;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.Callable;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.IntStream;
 
 import com.queueless.support.Browser;
 import com.queueless.support.IntegrationTest;
@@ -45,7 +38,7 @@ class AuthFlowIT extends IntegrationTest {
     @Test
     void parallelRegistrationsWithOneEmailCreateOneAccount() throws Exception {
         String email = uniqueEmail();
-        List<Integer> statuses = inParallel(4, () -> newBrowser()
+        List<Integer> statuses = inParallel(4, i -> () -> newBrowser()
                 .post("/api/v1/auth/register", registration(email)).response().getStatus());
         assertThat(statuses).containsOnlyOnce(201).filteredOn(status -> status == 409).hasSize(3);
     }
@@ -154,7 +147,7 @@ class AuthFlowIT extends IntegrationTest {
         createUser(email);
         Browser browser = signedInAs(email);
         String shared = browser.cookie("ql_refresh");
-        List<Integer> statuses = inParallel(4, () -> {
+        List<Integer> statuses = inParallel(4, i -> () -> {
             Browser tab = newBrowser();
             tab.setCookie("ql_refresh", shared);
             return tab.post("/api/v1/auth/refresh", null).response().getStatus();
@@ -214,7 +207,7 @@ class AuthFlowIT extends IntegrationTest {
         String token = resetTokenSentTo(email);
         String body = "{\"token\":\"%s\",\"password\":\"a brand new password\"}".formatted(token);
 
-        List<Integer> statuses = inParallel(3, () -> newBrowser()
+        List<Integer> statuses = inParallel(3, i -> () -> newBrowser()
                 .post("/api/v1/auth/password/reset", body).response().getStatus());
         assertThat(statuses).containsOnlyOnce(204).filteredOn(status -> status == 422).hasSize(2);
 
@@ -291,33 +284,9 @@ class AuthFlowIT extends IntegrationTest {
     }
 
     private static String resetTokenSentTo(String email) throws Exception {
-        Pattern link = Pattern.compile("https://queueless\\.test/reset-password#token=(\\S+)");
-        long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
-        while (System.nanoTime() < deadline) {
-            if (Files.isDirectory(Path.of("target/test-mail"))) {
-                try (var files = Files.list(Path.of("target/test-mail"))) {
-                    for (Path file : files.toList()) {
-                        String text = Files.readString(file);
-                        Matcher matcher = link.matcher(text);
-                        if (text.contains("To: " + email) && matcher.find()) {
-                            return matcher.group(1);
-                        }
-                    }
-                }
-            }
-            Thread.sleep(50);
-        }
-        throw new AssertionError("No reset email was captured");
-    }
-
-    private static <T> List<T> inParallel(int times, Callable<T> work) throws Exception {
-        try (var pool = Executors.newFixedThreadPool(times)) {
-            List<Future<T>> results = pool.invokeAll(IntStream.range(0, times).mapToObj(i -> work).toList());
-            List<T> values = new java.util.ArrayList<>();
-            for (Future<T> result : results) {
-                values.add(result.get());
-            }
-            return values;
-        }
+        Matcher matcher = Pattern.compile("https://queueless\\.test/reset-password#token=(\\S+)")
+                .matcher(emailTo(email, "reset the password"));
+        assertThat(matcher.find()).isTrue();
+        return matcher.group(1);
     }
 }

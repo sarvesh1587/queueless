@@ -16,6 +16,8 @@
   <properties>
     <java.version>21</java.version>
     <springdoc.version>3.3.1</springdoc.version>
+    <!-- Each fork starts its own containers. Raise it with -Dit.forks=3 on a machine with memory to spare. -->
+    <it.forks>1</it.forks>
     <archunit.version>1.5.1</archunit.version>
   </properties>
 
@@ -51,6 +53,7 @@
       <!-- *Test = fast unit tests (mvn test). *IT = tests on real containers (mvn verify). -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId><artifactId>maven-failsafe-plugin</artifactId>
+        <configuration><forkCount>${it.forks}</forkCount><reuseForks>true</reuseForks></configuration>
         <executions><execution><goals><goal>integration-test</goal><goal>verify</goal></goals></execution></executions>
       </plugin>
     </plugins>

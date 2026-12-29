@@ -1,11 +1,9 @@
 package com.queueless.auth.application;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
-import java.util.HexFormat;
+
+import com.queueless.shared.security.Sha256;
 
 /** Random 256-bit tokens. A plain SHA-256 is enough to store them, because they cannot be guessed like a password. */
 final class OpaqueToken {
@@ -22,11 +20,6 @@ final class OpaqueToken {
     }
 
     static String hash(String value) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException ex) {
-            throw new IllegalStateException("Every Java runtime provides SHA-256", ex);
-        }
+        return Sha256.hex(value);
     }
 }

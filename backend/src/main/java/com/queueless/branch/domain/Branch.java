@@ -27,6 +27,20 @@ public class Branch extends EditableEntity {
     protected Branch() {
     }
 
+    public Branch(String name, String code, String timezone, String address) {
+        this.code = code;
+        this.active = true;
+        edit(name, timezone, address, true);
+    }
+
+    /** The code is fixed, because it is printed and quoted. */
+    public final void edit(String name, String timezone, String address, boolean active) {
+        this.name = name.strip();
+        this.timezone = timezone;
+        this.address = address == null || address.isBlank() ? null : address.strip();
+        this.active = active;
+    }
+
     public String getName() {
         return name;
     }

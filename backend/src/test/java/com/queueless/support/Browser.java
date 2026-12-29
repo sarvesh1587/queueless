@@ -2,6 +2,7 @@ package com.queueless.support;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
@@ -37,6 +38,26 @@ public class Browser {
         return send(HttpMethod.PATCH, path, json, true);
     }
 
+    public Result put(String path, String json) throws Exception {
+        ensureCsrfCookie();
+        return send(HttpMethod.PUT, path, json, true);
+    }
+
+    public Result delete(String path) throws Exception {
+        ensureCsrfCookie();
+        return send(HttpMethod.DELETE, path, null, true);
+    }
+
+    /** For endpoints that need an Idempotency-Key. Each call is a new request with a new key. */
+    public Result command(String path, String json) throws Exception {
+        return command(path, json, UUID.randomUUID().toString());
+    }
+
+    public Result command(String path, String json, String key) throws Exception {
+        ensureCsrfCookie();
+        return send(HttpMethod.POST, path, json, true, "Idempotency-Key", key);
+    }
+
     public Result postWithoutCsrf(String path, String json) throws Exception {
         return send(HttpMethod.POST, path, json, false);
     }
@@ -56,7 +77,8 @@ public class Browser {
         }
     }
 
-    private Result send(HttpMethod method, String path, String json, boolean withCsrf) throws Exception {
+    private Result send(HttpMethod method, String path, String json, boolean withCsrf, String... headers)
+            throws Exception {
         var request = MockMvcRequestBuilders.request(method, path);
         if (!cookies.isEmpty()) {
             request.cookie(cookies.values().toArray(Cookie[]::new));
@@ -66,6 +88,9 @@ public class Browser {
         }
         if (withCsrf) {
             request.header("X-XSRF-TOKEN", cookies.get("XSRF-TOKEN").getValue());
+        }
+        for (int i = 0; i < headers.length; i += 2) {
+            request.header(headers[i], headers[i + 1]);
         }
         MockHttpServletResponse response = mvc.perform(request).andReturn().getResponse();
         for (Cookie cookie : response.getCookies()) {

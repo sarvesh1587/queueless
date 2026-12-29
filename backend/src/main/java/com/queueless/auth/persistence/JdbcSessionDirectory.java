@@ -36,7 +36,8 @@ class JdbcSessionDirectory implements SessionDirectory {
                 SELECT s.id AS session_id, s.user_id, ra.id AS assignment_id, ra.role_code,
                        ra.organization_id, ra.branch_id,
                        ARRAY(SELECT rp.permission_code FROM role_permission rp
-                             WHERE rp.role_code = ra.role_code) AS permissions
+                             WHERE rp.role_code = ra.role_code
+                             UNION SELECT 'URGENCY_SET' WHERE ra.can_set_urgency) AS permissions
                 FROM user_session s
                 JOIN app_user u ON u.id = s.user_id
                 LEFT JOIN role_assignment ra ON ra.id = s.role_assignment_id AND ra.user_id = s.user_id

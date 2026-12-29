@@ -19,7 +19,25 @@ public class RoleAssignment extends BaseEntity {
 
     private UUID branchId;
 
+    private boolean canSetUrgency;
+
     protected RoleAssignment() {
+    }
+
+    public RoleAssignment(UUID userId, String roleCode, UUID organizationId, UUID branchId, boolean canSetUrgency) {
+        this.userId = userId;
+        this.roleCode = roleCode;
+        this.organizationId = organizationId;
+        this.branchId = branchId;
+        this.canSetUrgency = canSetUrgency;
+    }
+
+    public void allowUrgency(boolean allowed) {
+        this.canSetUrgency = allowed;
+    }
+
+    public boolean canSetUrgency() {
+        return canSetUrgency;
     }
 
     public static RoleAssignment superAdmin(UUID userId) {
