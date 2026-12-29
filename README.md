@@ -4,19 +4,28 @@
 
 An outpatient (OPD) queue and appointment platform for hospitals with several branches. It manages patient flow. It does not diagnose, and it never decides how urgent a patient is.
 
-## What works today
+## What it does
 
-The project is built in stages. Stage 2, the foundation, is complete. Nothing beyond this list exists yet.
-
-| Area | Working now |
+| Who | Working now |
 | --- | --- |
-| Accounts | Patient sign-up, sign-in, sign-out, password reset by email, profile |
-| Sessions | Short-lived JWT and rotating refresh token in HttpOnly cookies, theft detection, immediate revocation |
-| Roles | Six roles, several roles per person, switching between hospitals |
-| Tenant isolation | Hibernate filter, PostgreSQL row-level security and composite foreign keys, each tested by itself |
-| Platform | Flyway migrations, one error format, audit log, rate limits, OpenAPI contract |
+| Patient | Books, moves and cancels visits, joins a queue from home, follows the token and the estimated wait on a phone, answers waitlist offers, rates a visit |
+| Reception | Registers patients, checks them in, gives walk-in tokens, calls, skips, holds and moves tokens |
+| Doctor | Own queue, start and complete a visit, pause the queue, numbers of the day, time off |
+| Branch manager | Live board, rooms, waiting room screens, announcements, staff, reports |
+| Hospital admin | Branches, departments, visit types, doctors, schedules, holidays, queues and their calling rules, audit log, reports with CSV, what-if simulation |
+| Platform admin | Approves hospitals, usage without patient data, accounts, message delivery, settings |
+| Waiting room | A screen with tokens and rooms, opened by a secret link, never with a name |
 
-Next: hospital setup screens, then appointments, the queue engine, realtime updates and analytics.
+Under the surface:
+
+- **Fair queue.** Authorised priority gives a capped head start and waiting time always catches up, so nobody waits for ever. [How it works](docs/queue-engine.md)
+- **Safe under load.** Token numbers without gaps or duplicates and no double bookings, tested with parallel requests against real PostgreSQL.
+- **Live screens.** WebSocket messages only say that something changed. If RabbitMQ or Redis stops, tokens and bookings go on and the screens refresh by themselves.
+- **Separate hospitals.** Four independent layers keep one hospital's data from another, and a test calls every endpoint as every role and as another hospital.
+
+## Technology
+
+Java 21, Spring Boot 4.2, PostgreSQL 18, Redis 8, RabbitMQ 4.4, React 19, TypeScript, Vite, Tailwind CSS, Docker Compose, GitHub Actions. One application with strict module borders, not microservices: [Architecture](docs/architecture.md).
 
 ## Run it
 
@@ -38,13 +47,33 @@ docker compose up --build --wait
 
 Open <http://localhost:3000> and sign in with `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` from the new `.env` file. The API is documented at <http://localhost:8080/swagger-ui.html>.
 
-Emails are captured, not sent, until you set `MAIL_MODE=smtp`. Read them with:
+### Try it with a sample hospital
+
+Set `SAMPLE_DATA_PASSWORD` in `.env` to a password of at least 10 characters **before the first start** (or run `docker compose up -d` again after setting it). The application then creates "Sample City Hospital" with four doctors, 160 invented patients, a month of history and, between 9 am and 8 pm Indian time, queues that are busy right now. Everything on the screens is calculated from those stored records. Never set it in production.
+
+Sign in with that password as:
+
+| Email | Role |
+| --- | --- |
+| `admin@sample.queueless.local` | Hospital admin |
+| `manager@sample.queueless.local` | Branch manager |
+| `reception@sample.queueless.local` | Reception |
+| `meera@sample.queueless.local` | Doctor (also `kabir`, `farah`, `nikhil`) |
+| `patient@sample.queueless.local` | Patient, with a token in Dr Meera Iyer's queue |
+
+A demo that shows the most in two minutes: open reception and the patient in two windows (one of them private), complete the visit as Dr Meera, press **Call** at reception, and watch the patient's phone view change by itself.
+
+### Emails and text messages
+
+Nothing is sent until you set `MAIL_MODE=smtp` or `SMS_MODE=http`. Until then messages are written to files and marked as captured, never as sent. Read them with:
 
 ```sh
-docker compose exec backend sh -c "cat var/mail/*"
+docker compose exec backend sh -c "ls var/mail; cat var/mail/*"
 ```
 
-If another project already uses a port, change `WEB_PORT`, `POSTGRES_PORT`, `REDIS_PORT` or `API_PORT` in `.env`. After changing `WEB_PORT`, change `PUBLIC_URL` too.
+If another project already uses a port, change `WEB_PORT`, `POSTGRES_PORT`, `REDIS_PORT`, `RABBITMQ_UI_PORT` or `API_PORT` in `.env`. After changing `WEB_PORT`, change `PUBLIC_URL` too: live updates are accepted only from that address.
+
+**After updating the code**, run the setup-env script again. It adds new settings to your `.env` and keeps the ones you have.
 
 **Docker inside WSL, without Docker Desktop:** put `wsl -u root --` before the Docker commands. WSL stops an idle distribution, and the application with it, so keep a window open with `wsl -u root -- sleep infinity`. The containers start again by themselves.
 
@@ -54,7 +83,7 @@ If another project already uses a port, change `WEB_PORT`, `POSTGRES_PORT`, `RED
 
 You need Java 21 and Node.js 22.12 or newer.
 
-Backend, from `backend/`. Docker must be running, because the tests start real PostgreSQL and Redis containers.
+Backend, from `backend/`. Docker must be running, because the tests start real PostgreSQL, Redis and RabbitMQ containers.
 
 ```sh
 ./mvnw test      # fast unit and architecture tests
@@ -77,11 +106,23 @@ cd backend && ./mvnw verify -Dopenapi.update=true
 cd ../frontend && npm run api:types
 ```
 
+## Load test
+
+```sh
+SAMPLE_DATA_PASSWORD=... node scripts/load-test.mjs 100 60   # requests per second, seconds
+```
+
+It sends a realistic mix: patients checking their token, the live board, free times, patient search, new tokens and a 30-day report. The goal is that 95% of the answers take less than 300 ms at 100 requests per second.
+
+Measured on 30 December 2026 on a 4-core Linux machine that ran the whole stack and the test itself: 4,985 requests in 45 seconds at 100 per second, none failed, 95% took less than 18 ms and 99% less than 45 ms. That is after a warm-up. In the first half minute after a cold start, Java is still compiling its code and 95% took about 2.3 s in an earlier run.
+
 ## Design notes
 
-- [Foundation decisions](docs/foundation.md): sessions, tenant isolation, and why they work this way
+- [Architecture](docs/architecture.md): modules, how a call travels, messaging, what happens when a part fails, database, differences from the plan
+- [Queue engine](docs/queue-engine.md): token states, ranking, waiting time estimate, what settles each race
+- [Foundation decisions](docs/foundation.md): sessions and tenant isolation
 - [API contract](docs/api/openapi.json)
 
 ## Settings
 
-All settings are environment variables, described in [.env.example](.env.example). The application refuses to start if a required one is missing. In production, set `COOKIE_SECURE=true` and `API_DOCS_ENABLED=false`, and serve the site over HTTPS.
+All settings are environment variables, described in [.env.example](.env.example). The application refuses to start if a required one is missing. In production, set `COOKIE_SECURE=true` and `API_DOCS_ENABLED=false`, leave `SAMPLE_DATA_PASSWORD` empty, and serve the site over HTTPS. A real pilot also needs a legal review of how patient data is kept and deleted.

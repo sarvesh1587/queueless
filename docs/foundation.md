@@ -15,7 +15,7 @@ PostgreSQL ignores row-level security for superusers and table owners. Migration
 
 ## Sessions
 
-- The access token (10 minutes) names a user and a session, and nothing else. Roles and permissions are read on each request, so signing out, disabling an account, removing a role or suspending a hospital takes effect at once. This costs one or two indexed queries per request. A Redis cache is planned for stage 5.
+- The access token (10 minutes) names a user and a session, and nothing else. Roles and permissions are read on each request, so signing out, disabling an account, removing a role or suspending a hospital takes effect at once. This costs one or two indexed queries per request. A cache was planned and left out: under load these queries are a small part of an answer that takes about 10 ms, and a cache would let a removed role live on for a moment.
 - The refresh token (7 days, at most 30 days per sign-in) works once. If a used token comes back after 10 seconds, two parties hold it, and the whole session ends. The 10 seconds let two tabs refresh together.
 - Spring's resource-server support is not used, because it turns off CSRF checks for any request carrying a token. That is right for an `Authorization` header and wrong for a cookie.
 - Passwords use BCrypt at strength 12. Five wrong passwords lock an account for 15 minutes. Redis counts attempts across instances, and PostgreSQL keeps its own count, so a Redis outage does not remove the lock.
@@ -26,11 +26,9 @@ PostgreSQL ignores row-level security for superusers and table owners. Migration
 | --- | --- | --- |
 | Refresh tokens grouped by `family_id` | A `user_session` table | One row to lock and revoke, and a place for the active role |
 | `role.id` | `role.code` is the key | A check constraint can require that only a super admin has no hospital |
-| RabbitMQ from week 1 | Added in stage 5 | Nothing uses it yet |
 
 ## Known limits
 
 - Email addresses are not verified at sign-up.
 - Sign-up says when an email is already registered. Sign-in and password reset do not.
-- A password reset email that fails to send is logged and not retried. The outbox in stage 5 fixes this.
-- Expired sessions and tokens are not yet deleted.
+- A password reset email that fails to send is logged and not retried. It does not go through the outbox, because the link would then be stored in readable form. The person can ask for another one.

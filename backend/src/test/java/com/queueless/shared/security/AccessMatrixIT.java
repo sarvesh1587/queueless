@@ -31,7 +31,7 @@ class AccessMatrixIT extends IntegrationTest {
             GET    /analytics/report?from=2026-01-01&to=2026-01-02&branchId={branch}      AM
             GET    /analytics/report.csv?from=2026-01-01&to=2026-01-02&branchId={branch}  AM
             GET    /simulations                             AM
-            POST   /simulations                             AM     {"queueId":"{queue}","date":"2026-01-01","doctors":1,"visitChangePercent":0,"arrivalChangePercent":0}
+            POST   /simulations                             AM     {"queueId":"{queue}","date":"2026-01-01","doctors":1,"visitChangePercent":0,"arrivalChangePercent":0,"openingChangeMinutes":0}
             GET    /slots?doctorId={doctor}&consultationTypeId={visitType}&date=2027-01-01  MRP
             POST   /appointments                            MRP    {"patientId":"{patient}","doctorId":"{doctor}","consultationTypeId":"{visitType}","startsAt":"2027-01-01T05:00:00Z"}
             GET    /appointments?branchId={branch}&date=2027-01-01  MRD
