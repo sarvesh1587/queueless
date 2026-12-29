@@ -2,7 +2,8 @@
 # Checks a running stack from outside: the page loads, and the first admin can sign in through nginx.
 set -eu
 cd "$(dirname "$0")/.."
-value() { sed -n "s/^$1=//p" .env; }
+# An .env saved on Windows can end its lines with a carriage return.
+value() { sed -n "s/^$1=//p" .env | tr -d '\r'; }
 base="http://localhost:$(value WEB_PORT)"
 jar=$(mktemp)
 trap 'rm -f "$jar"' EXIT

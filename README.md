@@ -46,6 +46,8 @@ docker compose exec backend sh -c "cat var/mail/*"
 
 If another project already uses a port, change `WEB_PORT`, `POSTGRES_PORT`, `REDIS_PORT` or `API_PORT` in `.env`. After changing `WEB_PORT`, change `PUBLIC_URL` too.
 
+**Docker inside WSL, without Docker Desktop:** put `wsl -u root --` before the Docker commands. WSL stops an idle distribution, and the application with it, so keep a window open with `wsl -u root -- sleep infinity`. The containers start again by themselves.
+
 `docker compose down` stops everything and keeps the data. `docker compose down -v` also deletes the data.
 
 ## Develop

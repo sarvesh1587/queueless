@@ -14,5 +14,5 @@ $lines = Get-Content .env.example | ForEach-Object {
     } else { $_ }
 }
 # No byte order mark: Docker Compose would read it as part of the first name.
-[System.IO.File]::WriteAllLines((Join-Path (Get-Location) '.env'), [string[]]$lines)
+[System.IO.File]::WriteAllText((Join-Path (Get-Location) '.env'), ($lines -join "`n") + "`n")
 Write-Host 'Created .env. Your first sign-in is BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD in that file.'
