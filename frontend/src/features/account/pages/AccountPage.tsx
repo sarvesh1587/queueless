@@ -49,7 +49,7 @@ export function AccountPage() {
   return (
     <div className="max-w-xl space-y-6">
       <div className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight">{text.account.title}</h1>
+        <h1 className="font-wide text-3xl font-bold">{text.account.title}</h1>
         <p className="text-ink-soft">{text.account.body}</p>
       </div>
       <Card>

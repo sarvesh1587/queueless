@@ -49,7 +49,7 @@ export function ForgotPasswordPage() {
           </form>
         </>
       )}
-      <Link to="/login" className="mt-6 inline-block text-sm font-medium text-accent hover:underline">
+      <Link to="/login" className="mt-6 inline-block text-sm font-semibold text-link underline underline-offset-4 hover:text-accent">
         {text.auth.backToSignIn}
       </Link>
     </>

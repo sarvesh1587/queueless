@@ -14,29 +14,35 @@ export function HomePage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-semibold tracking-tight text-balance">{text.home.title(me.fullName)}</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-balance">{text.home.title(me.fullName)}</h1>
 
-      {active ? (
-        <Card>
-          <p className="text-sm text-ink-soft">{text.home.workingAs}</p>
-          <p className="mt-1 text-xl font-semibold">{text.roles[active.role]}</p>
-          <p className="mt-1 text-ink-soft">{placeOf(active)}</p>
-        </Card>
-      ) : (
-        <Card>
-          <h2 className="text-xl font-semibold">{text.home.noRoleTitle}</h2>
-          <p className="mt-2 max-w-prose text-ink-soft">{text.home.noRoleBody}</p>
-        </Card>
-      )}
+      <section className="rounded-2xl bg-accent p-6 text-white sm:p-8">
+        {active ? (
+          <>
+            <p className="text-accent-soft">{text.home.workingAs}</p>
+            <p className="font-wide mt-6 text-4xl leading-none font-extrabold text-balance text-signal sm:text-6xl">
+              {text.roles[active.role]}
+            </p>
+            <p className="mt-5 text-lg font-medium">{placeOf(active)}</p>
+          </>
+        ) : (
+          <>
+            <h2 className="font-wide text-3xl leading-tight font-extrabold text-balance text-signal sm:text-5xl">
+              {text.home.noRoleTitle}
+            </h2>
+            <p className="mt-5 max-w-prose text-lg text-accent-soft">{text.home.noRoleBody}</p>
+          </>
+        )}
+      </section>
 
       {others.length > 0 && (
         <Card>
-          <h2 className="font-semibold">{text.home.otherRoles}</h2>
+          <h2 className="text-lg font-bold">{text.home.otherRoles}</h2>
           <ul className="mt-3 divide-y divide-line">
             {others.map((context) => (
               <li key={context.assignmentId} className="flex items-center justify-between gap-4 py-3">
                 <div className="min-w-0">
-                  <p className="font-medium">{text.roles[context.role]}</p>
+                  <p className="font-semibold">{text.roles[context.role]}</p>
                   <p className="truncate text-sm text-ink-soft">{placeOf(context)}</p>
                 </div>
                 <Button

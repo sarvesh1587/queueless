@@ -6,14 +6,15 @@ import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 
 const variants = cva(
-  'inline-flex items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 rounded-lg text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
         primary: 'bg-accent text-white hover:bg-accent-hover',
-        outline: 'border border-line bg-surface text-ink hover:bg-accent-tint',
+        signal: 'bg-signal text-accent hover:bg-signal-hover',
+        outline: 'border border-field-line bg-surface text-ink hover:bg-accent-tint',
       },
-      size: { default: 'h-11 px-5', small: 'h-9 px-3.5' },
+      size: { default: 'h-12 px-5', small: 'h-11 px-4 text-sm' },
     },
     defaultVariants: { variant: 'primary', size: 'default' },
   },

@@ -50,12 +50,12 @@ export function SignInPage() {
         </Button>
       </form>
       <div className="mt-6 flex flex-wrap justify-between gap-x-6 gap-y-2 text-sm">
-        <Link to="/forgot-password" className="font-medium text-accent hover:underline">
+        <Link to="/forgot-password" className="font-semibold text-link underline underline-offset-4 hover:text-accent">
           {text.auth.forgotLink}
         </Link>
         <span className="text-ink-soft">
           {text.auth.noAccount}{' '}
-          <Link to="/register" className="font-medium text-accent hover:underline">
+          <Link to="/register" className="font-semibold text-link underline underline-offset-4 hover:text-accent">
             {text.auth.registerLink}
           </Link>
         </span>

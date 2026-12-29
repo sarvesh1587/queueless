@@ -17,7 +17,7 @@ createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={createQueryClient()}>
       <RouterProvider router={createBrowserRouter(routes)} />
-      <Toaster position="bottom-right" mobileOffset={{ bottom: 88 }} />
+      <Toaster position="bottom-right" style={{ fontFamily: 'inherit' }} mobileOffset={{ bottom: 88 }} />
     </QueryClientProvider>
   </StrictMode>,
 )

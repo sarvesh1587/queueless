@@ -5,7 +5,7 @@ export function StatusPage({ title, body, action }: { title: string; body: strin
   return (
     <main className="grid min-h-dvh place-items-center p-6">
       <div className="max-w-md space-y-4 text-center">
-        <h1 className="text-2xl font-semibold text-balance">{title}</h1>
+        <h1 className="font-wide text-3xl font-bold text-balance">{title}</h1>
         <p className="text-ink-soft">{body}</p>
         {action}
       </div>

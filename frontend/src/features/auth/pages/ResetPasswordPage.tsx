@@ -60,7 +60,7 @@ export function ResetPasswordPage() {
       ) : (
         <AuthHeading title={text.auth.resetMissingTitle} body={text.auth.resetMissingBody} />
       )}
-      <Link to="/forgot-password" className="mt-6 inline-block text-sm font-medium text-accent hover:underline">
+      <Link to="/forgot-password" className="mt-6 inline-block text-sm font-semibold text-link underline underline-offset-4 hover:text-accent">
         {text.auth.requestNewLink}
       </Link>
     </>

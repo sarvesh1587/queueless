@@ -73,7 +73,7 @@ export function RegisterPage() {
       </form>
       <p className="mt-6 text-sm text-ink-soft">
         {text.auth.haveAccount}{' '}
-        <Link to="/login" className="font-medium text-accent hover:underline">
+        <Link to="/login" className="font-semibold text-link underline underline-offset-4 hover:text-accent">
           {text.auth.signIn}
         </Link>
       </p>

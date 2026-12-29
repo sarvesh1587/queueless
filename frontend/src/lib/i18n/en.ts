@@ -1,6 +1,6 @@
 /** All interface text, in one place so that a translation replaces one file. */
 export const text = {
-  brand: { name: 'QueueLess', tagline: 'Less waiting. Better scheduling. Smarter service.' },
+  brand: { name: 'QueueLess', tagline: ['Less waiting.', 'Better scheduling.', 'Smarter service.'] },
   common: {
     loading: 'Loading',
     retry: 'Try again',
