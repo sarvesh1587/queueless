@@ -14,6 +14,7 @@ import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.listener.SimpleMessageListenerContainer;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -59,7 +60,7 @@ class EventTopology {
     /** One listener per consumer, so a slow one does not hold up the others. */
     @Bean
     EventContainers eventContainers(List<EventConsumer> consumers, ConnectionFactory connections, EventProcessor processor,
-                                    DefaultListableBeanFactory beans) {
+                                    DefaultListableBeanFactory beans, ApplicationContext context) {
         List<SimpleMessageListenerContainer> containers = new ArrayList<>();
         for (EventConsumer consumer : consumers) {
             SimpleMessageListenerContainer container = new SimpleMessageListenerContainer(connections);
@@ -77,6 +78,10 @@ class EventTopology {
             container.setQueueNames(queueName);
             container.setMessageListener(message -> processor.process(consumer, message));
             container.setPrefetchCount(20);
+            // Continues the trace named in the message, so one trace shows the request and what it set off.
+            container.setListenerId(consumer.name());
+            container.setApplicationContext(context);
+            container.setObservationEnabled(true);
             // The broker may be down at startup. The container then keeps trying in the background.
             container.setMissingQueuesFatal(false);
             container.setRecoveryInterval(5000);

@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from 'react'
 import { Navigate, type RouteObject } from 'react-router'
 
 import { AccountPage } from '@/features/account/pages/AccountPage'
+import { ConfirmEmailPage } from '@/features/auth/pages/ConfirmEmailPage'
 import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage'
 import { RegisterPage } from '@/features/auth/pages/RegisterPage'
 import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage'
@@ -64,6 +65,7 @@ export const routes: RouteObject[] = [
         element: <AuthLayout />,
         children: [
           { path: '/reset-password', element: <ResetPasswordPage /> },
+          { path: '/confirm-email', element: <ConfirmEmailPage /> },
           {
             path: '/register-hospital',
             element: (

@@ -1,0 +1,31 @@
+# Shown on Prometheus' Alerts page. Sending them anywhere needs an Alertmanager, which is not set up here.
+groups:
+  - name: queueless
+    rules:
+      - alert: BackendDown
+        expr: absent(up{job="backend"} == 1)
+        for: 1m
+        annotations: { summary: No backend answers }
+      - alert: SlowAnswers
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m]))) > 0.3
+        for: 5m
+        annotations: { summary: 95% of the answers should take less than 300 ms }
+      - alert: ServerErrors
+        expr: sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) / sum(rate(http_server_requests_seconds_count[5m])) > 0.01
+        for: 5m
+        annotations: { summary: More than 1% of the requests fail on our side }
+      - alert: EventsNotPublished
+        expr: max(queueless_outbox_oldest_seconds) > 60
+        for: 2m
+        annotations: { summary: "Events wait in the outbox. Is RabbitMQ up?" }
+      - alert: EventsGivenUp
+        expr: sum(increase(queueless_events_total{outcome="gave_up"}[15m])) > 0
+        annotations: { summary: "Messages reached a dead letter queue. See Messages in the platform admin's pages." }
+      - alert: ProviderStopped
+        expr: max by (name) (resilience4j_circuitbreaker_state{state="open"}) == 1
+        for: 2m
+        annotations: { summary: "Sending through {{ $labels.name }} is paused, because the provider keeps failing" }
+      - alert: ConnectionPoolFull
+        expr: max(hikaricp_connections_pending) > 0
+        for: 2m
+        annotations: { summary: Requests wait for a database connection }

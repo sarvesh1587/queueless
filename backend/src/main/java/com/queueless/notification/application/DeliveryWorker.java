@@ -10,6 +10,7 @@ import com.queueless.notification.api.EmailMessage;
 import com.queueless.notification.api.EmailSender;
 import com.queueless.shared.messaging.Event;
 import com.queueless.shared.messaging.EventConsumer;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -38,16 +39,18 @@ class DeliveryWorker implements EventConsumer {
     private final Contacts.OfUsers users;
     private final JdbcClient jdbc;
     private final JsonMapper json;
+    private final MeterRegistry meters;
     private final TransactionTemplate separately;
 
     DeliveryWorker(EmailSender email, SmsSender sms, Contacts.OfPatients patients, Contacts.OfUsers users,
-                   JdbcClient jdbc, JsonMapper json, PlatformTransactionManager transactions) {
+                   JdbcClient jdbc, JsonMapper json, PlatformTransactionManager transactions, MeterRegistry meters) {
         this.email = email;
         this.sms = sms;
         this.patients = patients;
         this.users = users;
         this.jdbc = jdbc;
         this.json = json;
+        this.meters = meters;
         this.separately = new TransactionTemplate(transactions);
         this.separately.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -79,14 +82,20 @@ class DeliveryWorker implements EventConsumer {
                     UPDATE notification_delivery SET status = ?, attempts = attempts + 1, last_error = NULL,
                         updated_at = now() WHERE id = ?
                     """).params(delivered ? "SENT" : "CAPTURED", id).update();
+            count(open.get(), delivered ? "sent" : "captured");
         } catch (RuntimeException ex) {
             // Kept although this attempt rolls back. Only the type, because the text can name the recipient.
             separately.executeWithoutResult(status -> jdbc.sql("""
                     UPDATE notification_delivery SET status = ?, attempts = attempts + 1, last_error = ?,
                         updated_at = now() WHERE id = ?
                     """).params(lastAttempt ? "FAILED" : "PENDING", ex.getClass().getSimpleName(), id).update());
+            count(open.get(), "failed");
             throw ex;
         }
+    }
+
+    private void count(Delivery delivery, String outcome) {
+        meters.counter("queueless.deliveries", "channel", delivery.channel(), "outcome", outcome).increment();
     }
 
     /** True when the message really left the building. */

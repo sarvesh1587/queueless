@@ -28,6 +28,8 @@ public class AppUser extends EditableEntity {
 
     private Instant lockedUntil;
 
+    private Instant emailVerifiedAt;
+
     protected AppUser() {
     }
 
@@ -66,6 +68,17 @@ public class AppUser extends EditableEntity {
     public void changePassword(String newHash) {
         this.passwordHash = newHash;
         clearFailedAttempts();
+    }
+
+    /** Keeps the first time. */
+    public void confirmEmail(Instant now) {
+        if (emailVerifiedAt == null) {
+            emailVerifiedAt = now;
+        }
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerifiedAt != null;
     }
 
     public void clearFailedAttempts() {

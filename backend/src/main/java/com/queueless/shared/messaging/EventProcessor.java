@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.List;
 
 import com.queueless.shared.tenancy.TenantContext;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.Message;
@@ -27,13 +28,15 @@ class EventProcessor {
     private final TransactionTemplate transaction;
     private final RabbitTemplate rabbit;
     private final List<Duration> delays;
+    private final MeterRegistry meters;
 
     EventProcessor(JsonMapper json, JdbcClient jdbc, TransactionTemplate transaction, RabbitTemplate rabbit,
-                   MessagingProperties properties) {
+                   MessagingProperties properties, MeterRegistry meters) {
         this.json = json;
         this.jdbc = jdbc;
         this.transaction = transaction;
         this.rabbit = rabbit;
+        this.meters = meters;
         this.delays = properties.retryDelays();
     }
 
@@ -49,13 +52,19 @@ class EventProcessor {
                 }
                 return null;
             });
+            count(consumer, "handled");
         } catch (RuntimeException ex) {
             log.warn("Consumer {} failed on message {}, attempt {}: {}", consumer.name(),
                     message.getMessageProperties().getMessageId(), attempt + 1, ex.getClass().getSimpleName());
+            count(consumer, consumer.everyInstance() || attempt >= delays.size() ? "gave_up" : "failed");
             if (!consumer.everyInstance()) {
                 putAside(consumer, message, attempt, ex);
             }
         }
+    }
+
+    private void count(EventConsumer consumer, String outcome) {
+        meters.counter("queueless.events", "consumer", consumer.name(), "outcome", outcome).increment();
     }
 
     /** The mark and the consumer's work are saved together, so neither exists without the other. */

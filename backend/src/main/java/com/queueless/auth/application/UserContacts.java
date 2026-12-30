@@ -20,6 +20,6 @@ class UserContacts implements Contacts.OfUsers {
     @Override
     public Optional<Contacts.Contact> ofUser(UUID userId) {
         return Optional.ofNullable(accounts.people(List.of(userId)).get(userId))
-                .map(person -> new Contacts.Contact(person.id(), person.email(), person.phone()));
+                .map(person -> new Contacts.Contact(person.id(), person.reachableEmail(), person.phone()));
     }
 }

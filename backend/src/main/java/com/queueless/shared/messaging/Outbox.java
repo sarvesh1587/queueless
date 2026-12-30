@@ -17,11 +17,13 @@ public class Outbox {
     private final JdbcClient jdbc;
     private final JsonMapper json;
     private final OutboxRelay relay;
+    private final TraceContexts traces;
 
-    Outbox(JdbcClient jdbc, JsonMapper json, OutboxRelay relay) {
+    Outbox(JdbcClient jdbc, JsonMapper json, OutboxRelay relay, TraceContexts traces) {
         this.jdbc = jdbc;
         this.json = json;
         this.relay = relay;
+        this.traces = traces;
     }
 
     /** The payload must not hold a patient's name or contact details. */
@@ -29,8 +31,8 @@ public class Outbox {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("An event needs the transaction of the change it reports");
         }
-        jdbc.sql("INSERT INTO outbox_event (organization_id, type, payload) VALUES (?, ?, ?::jsonb)")
-                .params(TenantContext.get(), type, json.writeValueAsString(payload)).update();
+        jdbc.sql("INSERT INTO outbox_event (organization_id, type, payload, traceparent) VALUES (?, ?, ?::jsonb, ?)")
+                .params(TenantContext.get(), type, json.writeValueAsString(payload), traces.current()).update();
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {

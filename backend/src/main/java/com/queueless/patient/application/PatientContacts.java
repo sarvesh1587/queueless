@@ -30,7 +30,7 @@ class PatientContacts implements Contacts.OfPatients {
             }
             Map<UUID, Accounts.Person> people = accounts.people(List.of(patient.userId()));
             Accounts.Person person = people.get(patient.userId());
-            return new Contacts.Contact(person.id(), person.email(),
+            return new Contacts.Contact(person.id(), person.reachableEmail(),
                     person.phone() == null ? patient.phone() : person.phone());
         });
     }

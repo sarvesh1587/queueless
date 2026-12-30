@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 
@@ -6,6 +7,7 @@ import { FormError } from '@/components/FormError'
 import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
 import { AuthHeading } from '@/layouts/AuthLayout'
+import { ApiError } from '@/lib/api/client'
 import { showErrors } from '@/lib/api/formErrors'
 import { text } from '@/lib/i18n/en'
 
@@ -14,17 +16,54 @@ import { signInSchema } from '../schemas'
 
 export function SignInPage() {
   const signIn = useSignIn()
-  const form = useForm({ resolver: zodResolver(signInSchema), defaultValues: { email: '', password: '' } })
+  const [asksCode, setAsksCode] = useState(false)
+  const form = useForm({ resolver: zodResolver(signInSchema), defaultValues: { email: '', password: '', code: '' } })
   const { errors, isSubmitting } = form.formState
 
   // On success the guest guard sees the signed-in user and moves on to the page they wanted.
   const submit = form.handleSubmit(async (values) => {
     try {
-      await signIn.mutateAsync(values)
+      await signIn.mutateAsync({ ...values, code: asksCode ? values.code : undefined })
     } catch (error) {
+      if (error instanceof ApiError && error.code === 'TWO_FACTOR_REQUIRED') {
+        setAsksCode(true)
+        return
+      }
       showErrors(error, form.setError, ['email', 'password'])
     }
   })
+
+  if (asksCode) {
+    return (
+      <>
+        <AuthHeading title={text.auth.codeTitle} body={text.auth.codeBody} />
+        <form noValidate onSubmit={submit} className="space-y-5">
+          <FormError message={errors.root?.message} />
+          <FormField
+            key="code"
+            label={text.twoFactor.code}
+            hint={text.auth.codeLost}
+            autoComplete="one-time-code"
+            autoFocus
+            {...form.register('code')}
+          />
+          <Button type="submit" busy={isSubmitting} className="w-full">
+            {text.common.continue}
+          </Button>
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => {
+              form.reset()
+              setAsksCode(false)
+            }}
+          >
+            {text.auth.codeBack}
+          </Button>
+        </form>
+      </>
+    )
+  }
 
   return (
     <>

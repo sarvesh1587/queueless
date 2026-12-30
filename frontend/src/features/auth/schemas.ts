@@ -16,7 +16,7 @@ export const profileFields = {
   phone: phoneNumber,
 }
 
-export const signInSchema = z.object({ email, password: z.string().min(1, text.validation.required) })
+export const signInSchema = z.object({ email, password: z.string().min(1, text.validation.required), code: z.string().trim() })
 export const registerSchema = z.object({ email, password: newPassword, ...profileFields })
 export const forgotSchema = z.object({ email })
 export const resetSchema = z.object({ password: newPassword })

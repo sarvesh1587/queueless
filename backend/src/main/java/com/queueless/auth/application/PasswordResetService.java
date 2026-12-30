@@ -89,6 +89,7 @@ public class PasswordResetService {
         }
         resetTokens.retireAll(userId, now);
         user.changePassword(newHash);
+        user.confirmEmail(now);
         sessions.revokeAll(userId, UserSession.RevokedReason.PASSWORD_RESET, now);
         audit.record(userId, "PASSWORD_RESET", "USER", userId);
     }

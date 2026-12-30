@@ -3,9 +3,11 @@ package com.queueless.auth.web;
 import java.util.List;
 import java.util.UUID;
 
+import com.queueless.auth.application.EmailVerificationService;
 import com.queueless.auth.application.ProfileService;
 import com.queueless.auth.application.RoleContext;
 import com.queueless.auth.application.SessionService;
+import com.queueless.auth.application.TwoFactorService;
 import com.queueless.auth.domain.AppUser;
 import com.queueless.shared.security.CurrentUser;
 import com.queueless.shared.web.Phones;
@@ -31,14 +33,20 @@ class MeController {
 
     private final ProfileService profiles;
     private final SessionService sessions;
+    private final EmailVerificationService verification;
+    private final TwoFactorService twoFactor;
 
-    MeController(ProfileService profiles, SessionService sessions) {
+    MeController(ProfileService profiles, SessionService sessions, EmailVerificationService verification,
+                 TwoFactorService twoFactor) {
         this.profiles = profiles;
+        this.verification = verification;
+        this.twoFactor = twoFactor;
         this.sessions = sessions;
     }
 
-    @Schema(requiredProperties = {"id", "email", "fullName", "version", "permissions", "contexts"})
-    record MeResponse(UUID id, String email, String fullName, String phone, int version,
+    @Schema(requiredProperties = {"id", "email", "emailVerified", "twoFactor", "fullName", "version", "permissions", "contexts"})
+    record MeResponse(UUID id, String email, boolean emailVerified, boolean twoFactor, String fullName,
+                      String phone, int version,
                       @Schema(description = "The role in use. Absent when the person holds none.")
                       UUID activeAssignmentId,
                       List<String> permissions, List<ContextResponse> contexts) {
@@ -77,9 +85,61 @@ class MeController {
         sessions.switchContext(current, body.assignmentId());
     }
 
+    @PostMapping("/email-confirmation")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    void sendConfirmation(@AuthenticationPrincipal CurrentUser current) {
+        verification.sendAgain(current.userId());
+    }
+
+    @Schema(requiredProperties = {"on", "recoveryCodesLeft"})
+    record TwoFactorState(boolean on, int recoveryCodesLeft) {
+    }
+
+    record PasswordRequest(@NotBlank @Size(max = 200) String password) {
+    }
+
+    @Schema(requiredProperties = {"secret", "uri"})
+    record TwoFactorSetup(String secret, String uri) {
+    }
+
+    record CodeRequest(@NotBlank @Size(max = 40) String code) {
+    }
+
+    @Schema(requiredProperties = "recoveryCodes")
+    record RecoveryCodes(List<String> recoveryCodes) {
+    }
+
+    record TurnOffRequest(@NotBlank @Size(max = 200) String password, @NotBlank @Size(max = 40) String code) {
+    }
+
+    @GetMapping("/two-factor")
+    TwoFactorState twoFactor(@AuthenticationPrincipal CurrentUser current) {
+        return new TwoFactorState(twoFactor.isOn(current.userId()), twoFactor.recoveryCodesLeft(current.userId()));
+    }
+
+    /** Nothing changes at sign-in until the first code is confirmed. */
+    @PostMapping("/two-factor/setup")
+    TwoFactorSetup setUpTwoFactor(@AuthenticationPrincipal CurrentUser current,
+                                  @Valid @RequestBody PasswordRequest body) {
+        TwoFactorService.Setup setup = twoFactor.begin(current.userId(), body.password());
+        return new TwoFactorSetup(setup.secret(), setup.uri());
+    }
+
+    @PostMapping("/two-factor/confirm")
+    RecoveryCodes confirmTwoFactor(@AuthenticationPrincipal CurrentUser current, @Valid @RequestBody CodeRequest body) {
+        return new RecoveryCodes(twoFactor.confirm(current.userId(), body.code()));
+    }
+
+    @PostMapping("/two-factor/turn-off")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void turnOffTwoFactor(@AuthenticationPrincipal CurrentUser current, @Valid @RequestBody TurnOffRequest body) {
+        twoFactor.turnOff(current.userId(), body.password(), body.code());
+    }
+
     private MeResponse respond(CurrentUser current) {
         AppUser user = profiles.user(current.userId());
-        return new MeResponse(user.getId(), user.getEmail(), user.getFullName(), user.getPhone(), user.getVersion(),
+        return new MeResponse(user.getId(), user.getEmail(), user.isEmailVerified(),
+                twoFactor.isOn(user.getId()), user.getFullName(), user.getPhone(), user.getVersion(),
                 current.assignmentId(), current.permissions().stream().sorted().toList(),
                 profiles.contexts(current.userId()).stream().map(MeController::toResponse).toList());
     }

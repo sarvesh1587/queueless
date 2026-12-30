@@ -48,8 +48,19 @@ Delivery is at least once. A consumer writes the event's identifier in the same 
 | RabbitMQ | Everything can still be done. Events wait in the outbox and go out later. Open screens refresh every 15 seconds, patients' phones every 30 |
 | Redis | Forecasts are calculated for each request. Rate limits do not apply, but the account lockout in PostgreSQL does |
 | WebSocket | Screens say so and refresh every 10 seconds |
-| Email or SMS provider | Each attempt is recorded with its real outcome and retried |
+| Email or SMS provider | Each attempt is recorded with its real outcome and retried. After repeated failures a circuit breaker stops trying for 30 seconds at a time |
+| One of several backend instances | Nginx sends requests to the others |
 | PostgreSQL | Nothing works, and the health check says so. It is the only source of truth |
+
+## Watching it run
+
+The backend serves health and metrics on port 8081, which Compose does not publish. Prometheus reads it, Grafana shows one dashboard, and [alert rules](../infra/monitoring/alerts.yml) say what is worth waking someone for.
+
+Each request has a trace. The event it causes stores the trace's ID in the outbox, because another thread publishes it later. So one trace in Jaeger shows the request and all the consumers it set off.
+
+## More than one instance
+
+The backend holds no state of its own. [compose.scale.yaml](../compose.scale.yaml) starts two instances behind the same nginx. On 30 December 2026 the requests were shared evenly between them, and when one was killed during 50 requests per second, none of the 1,369 requests failed.
 
 ## Database
 

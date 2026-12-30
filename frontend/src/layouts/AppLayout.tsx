@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useSignOut, useSwitchContext, type RoleContext } from '@/features/auth/api'
+import { ConfirmEmailNotice } from '@/features/auth/ConfirmEmailNotice'
 import { useCurrentUser } from '@/features/auth/currentUser'
 import { activeContext } from '@/features/auth/session'
 import { useInbox } from '@/features/notifications/useInbox'
@@ -122,6 +123,7 @@ export function AppLayout() {
           className="mx-auto max-w-[90rem] px-4 py-6 pb-28 outline-none sm:px-6 lg:px-8 lg:pt-2 lg:pb-10"
         >
           <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+            <ConfirmEmailNotice />
             <Outlet />
           </Suspense>
         </main>

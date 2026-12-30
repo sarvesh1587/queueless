@@ -1,5 +1,6 @@
 package com.queueless.queue.application;
 
+import java.time.Duration;
 import java.util.UUID;
 
 import com.queueless.queue.api.QueueChanged;
@@ -14,10 +15,13 @@ import com.queueless.shared.error.Constraints;
 import com.queueless.shared.error.ErrorCode;
 import com.queueless.shared.messaging.Outbox;
 import com.queueless.shared.tenancy.TenantContext;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** Saves a change together with its history entry, and tells the rest of the application. */
 @Component
@@ -27,12 +31,15 @@ class QueueJournal {
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher events;
     private final Outbox outbox;
+    private final MeterRegistry meters;
 
-    QueueJournal(QueueTokenRepository tokens, JdbcClient jdbc, ApplicationEventPublisher events, Outbox outbox) {
+    QueueJournal(QueueTokenRepository tokens, JdbcClient jdbc, ApplicationEventPublisher events, Outbox outbox,
+                 MeterRegistry meters) {
         this.tokens = tokens;
         this.jdbc = jdbc;
         this.events = events;
         this.outbox = outbox;
+        this.meters = meters;
     }
 
     void record(QueueToken token, String type, TokenStatus from, UUID actorId, String reason) {
@@ -42,6 +49,9 @@ class QueueJournal {
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """).params(TenantContext.get(), token.getId(), type, from == null ? null : from.name(),
                 token.getStatus().name(), actorId, reason == null || reason.isBlank() ? null : reason.strip()).update();
+        if (type.equals("ISSUED") || type.equals("CALLED") && token.isFirstCall()) {
+            measure(token, type);
+        }
         if (token.getAppointmentId() != null && token.getStatus().isFinal()) {
             events.publishEvent(new VisitEnded(token.getAppointmentId(), switch (token.getStatus()) {
                 case COMPLETED -> VisitEnded.Outcome.COMPLETED;
@@ -49,6 +59,22 @@ class QueueJournal {
                 default -> VisitEnded.Outcome.CANCELLED;
             }));
         }
+    }
+
+    /** Only after the commit, so an attempt that failed is not counted. No hospital in the tags: metrics are not tenant data. */
+    private void measure(QueueToken token, String type) {
+        String lane = token.getLane().name();
+        Duration waited = type.equals("CALLED") ? Duration.between(token.getQueuedAt(), token.getCalledAt()) : null;
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                if (waited == null) {
+                    meters.counter("queueless.tokens.issued", "lane", lane).increment();
+                } else {
+                    meters.timer("queueless.tokens.waited", "lane", lane).record(waited);
+                }
+            }
+        });
     }
 
     /** Call once per command, last. */

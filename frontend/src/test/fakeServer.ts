@@ -42,6 +42,8 @@ export function person(overrides: Partial<Me> = {}): Me {
     id: 'u1',
     email: 'asha@example.com',
     fullName: 'Asha Rao',
+    emailVerified: true,
+    twoFactor: false,
     version: 0,
     permissions: [],
     contexts: [],

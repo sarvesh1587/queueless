@@ -53,6 +53,8 @@ class AuthFlowIT extends IntegrationTest {
                 .filter(header -> header.startsWith("ql_")).toList();
         assertThat(headers).hasSize(2).allSatisfy(header ->
                 assertThat(header).contains("HttpOnly").contains("Secure").contains("SameSite=Lax"));
+        assertThat(newBrowser().get("/api/v1/auth/csrf").response().getHeader("Set-Cookie"))
+                .startsWith("XSRF-TOKEN=").contains("Secure").doesNotContain("HttpOnly");
         assertThat(login.response().getContentAsString()).isEmpty();
     }
 

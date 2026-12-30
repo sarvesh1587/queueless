@@ -1,5 +1,7 @@
 package com.queueless.auth.application;
 
+import java.time.Clock;
+
 import com.queueless.audit.api.AuditRecorder;
 import com.queueless.auth.domain.AppUser;
 import com.queueless.auth.domain.RoleAssignment;
@@ -28,15 +30,17 @@ class BootstrapAdmin implements ApplicationRunner {
     private final PasswordEncoder passwords;
     private final AuditRecorder audit;
     private final JdbcClient jdbc;
+    private final Clock clock;
 
     BootstrapAdmin(BootstrapAdminProperties properties, AppUserRepository users, RoleAssignmentRepository assignments,
-                   PasswordEncoder passwords, AuditRecorder audit, JdbcClient jdbc) {
+                   PasswordEncoder passwords, AuditRecorder audit, JdbcClient jdbc, Clock clock) {
         this.properties = properties;
         this.users = users;
         this.assignments = assignments;
         this.passwords = passwords;
         this.audit = audit;
         this.jdbc = jdbc;
+        this.clock = clock;
     }
 
     @Override
@@ -57,8 +61,11 @@ class BootstrapAdmin implements ApplicationRunner {
         if (users.findByNormalizedEmail(AppUser.normalizeEmail(properties.email())).isPresent()) {
             throw new IllegalStateException("BOOTSTRAP_ADMIN_EMAIL already belongs to an ordinary account");
         }
-        AppUser admin = users.saveAndFlush(new AppUser(
-                properties.email(), "Platform administrator", null, passwords.encode(properties.password())));
+        AppUser admin = new AppUser(
+                properties.email(), "Platform administrator", null, passwords.encode(properties.password()));
+        // Whoever sets up the server vouches for the address.
+        admin.confirmEmail(clock.instant());
+        users.saveAndFlush(admin);
         assignments.saveAndFlush(RoleAssignment.superAdmin(admin.getId()));
         audit.record(admin.getId(), "SUPER_ADMIN_CREATED", "USER", admin.getId());
         log.info("Created the first super admin");

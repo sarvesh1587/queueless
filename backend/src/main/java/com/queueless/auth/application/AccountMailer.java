@@ -5,7 +5,6 @@ import com.queueless.notification.api.EmailSender;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.MailException;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -57,10 +56,24 @@ class AccountMailer {
         deliver(new EmailMessage(invitation.email(), "Your QueueLess account at " + invitation.hospitalName(), body));
     }
 
+    @Async
+    @TransactionalEventListener
+    void send(EmailVerificationService.LinkRequested request) {
+        String body = """
+                Please confirm that this is your email address. QueueLess then sends news about your visits here.
+
+                The link works once, for %d hours:
+                %s/confirm-email#token=%s
+
+                If you did not open an account, ignore this email.
+                """.formatted(EmailVerificationService.LINK_TTL.toHours(), publicUrl, request.rawToken());
+        deliver(new EmailMessage(request.email(), "Confirm your email address", body));
+    }
+
     private void deliver(EmailMessage message) {
         try {
             emailSender.send(message);
-        } catch (MailException ex) {
+        } catch (RuntimeException ex) {
             // The person can ask again. The cause can name the recipient, so only its type is logged.
             log.error("Account email was not sent: {}", ex.getClass().getSimpleName());
         }

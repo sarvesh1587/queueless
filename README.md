@@ -21,6 +21,8 @@ Under the surface:
 - **Fair queue.** Authorised priority gives a capped head start and waiting time always catches up, so nobody waits for ever. [How it works](docs/queue-engine.md)
 - **Safe under load.** Token numbers without gaps or duplicates and no double bookings, tested with parallel requests against real PostgreSQL.
 - **Live screens.** WebSocket messages only say that something changed. If RabbitMQ or Redis stops, tokens and bookings go on and the screens refresh by themselves.
+- **Protected accounts.** Two-step sign-in, confirmed email addresses, lockout and rate limits, and sessions that end at once when they are revoked.
+- **Easy to watch.** Metrics, a dashboard, alert rules and traces that follow a request through RabbitMQ.
 - **Separate hospitals.** Four independent layers keep one hospital's data from another, and a test calls every endpoint as every role and as another hospital.
 
 ## Technology
@@ -106,6 +108,20 @@ cd backend && ./mvnw verify -Dopenapi.update=true
 cd ../frontend && npm run api:types
 ```
 
+## Dashboards and traces
+
+```sh
+docker compose --profile monitoring up -d
+```
+
+This adds [Grafana](http://localhost:3001) (user `admin`, password `GRAFANA_PASSWORD` from `.env`), [Prometheus](http://localhost:9090) with its alerts, and [Jaeger](http://localhost:16686). They may use up to 900 MB of memory, so they do not start by default. For traces, also set `TRACING_ENABLED=true` in `.env` before starting.
+
+To see two backend instances share the work:
+
+```sh
+docker compose -f compose.yaml -f compose.scale.yaml up -d --wait
+```
+
 ## Load test
 
 ```sh
@@ -118,9 +134,11 @@ Measured on 30 December 2026 on a 4-core Linux machine that ran the whole stack 
 
 ## Design notes
 
+- [Interview guide](docs/interview-guide.md): likely questions about the design, short answers, and where the code is
 - [Architecture](docs/architecture.md): modules, how a call travels, messaging, what happens when a part fails, database, differences from the plan
 - [Queue engine](docs/queue-engine.md): token states, ranking, waiting time estimate, what settles each race
 - [Foundation decisions](docs/foundation.md): sessions and tenant isolation
+- [Deploy to AWS](docs/deploy-aws.md)
 - [API contract](docs/api/openapi.json)
 
 ## Settings

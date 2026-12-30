@@ -49,13 +49,33 @@ export function PeoplePage() {
                       <Badge tone="danger">{platform.disabled}</Badge>
                     ),
                 },
-                { head: '', end: true, cell: (account) => account.id !== me.id && <BlockButton account={account} /> },
+                { head: '', end: true, cell: (account) =>
+                    account.id !== me.id && (
+                      <div className="flex flex-wrap justify-end gap-2">
+                        {account.twoFactor && <ResetTwoFactorButton account={account} />}
+                        <BlockButton account={account} />
+                      </div>
+                    ) },
               ]}
             />
           )}
         </Loaded>
       )}
     </Page>
+  )
+}
+
+function ResetTwoFactorButton({ account }: { account: Account }) {
+  return (
+    <ConfirmButton
+      label={platform.resetTwoFactor}
+      name={`${platform.resetTwoFactor}: ${account.fullName}`}
+      title={platform.resetTwoFactorTitle(account.fullName)}
+      body={platform.resetTwoFactorBody}
+      run={() => api.delete(`/platform/users/${account.id}/two-factor`)}
+      refresh={['platform']}
+      done={platform.changed}
+    />
   )
 }
 

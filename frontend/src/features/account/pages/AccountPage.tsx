@@ -12,6 +12,7 @@ import { meKey, type Me } from '@/features/auth/api'
 import { useCurrentUser } from '@/features/auth/currentUser'
 import { profileFields } from '@/features/auth/schemas'
 import { api, ApiError } from '@/lib/api/client'
+import { TwoFactorCard } from '../TwoFactorCard'
 import { showErrors } from '@/lib/api/formErrors'
 import { text } from '@/lib/i18n/en'
 
@@ -75,6 +76,7 @@ export function AccountPage() {
           </Button>
         </form>
       </Card>
+      <TwoFactorCard />
     </div>
   )
 }

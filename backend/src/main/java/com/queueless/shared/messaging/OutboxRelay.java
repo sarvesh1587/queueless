@@ -103,21 +103,22 @@ class OutboxRelay implements SmartLifecycle {
         }
     }
 
-    private record Row(UUID id, String type, UUID organizationId, String payload, Instant createdAt) {
+    private record Row(UUID id, String type, UUID organizationId, String payload, Instant createdAt,
+                       String traceparent) {
     }
 
     private int publishBatch() {
         List<Row> rows = jdbc.sql("""
-                SELECT id, type, organization_id, payload::text AS payload, created_at FROM outbox_event
+                SELECT id, type, organization_id, payload::text AS payload, created_at, traceparent FROM outbox_event
                 WHERE published_at IS NULL ORDER BY id LIMIT ? FOR UPDATE SKIP LOCKED
                 """).param(BATCH).query((rs, i) -> new Row(rs.getObject("id", UUID.class), rs.getString("type"),
                 rs.getObject("organization_id", UUID.class), rs.getString("payload"),
-                rs.getTimestamp("created_at").toInstant())).list();
+                rs.getTimestamp("created_at").toInstant(), rs.getString("traceparent"))).list();
         List<CorrelationData> confirms = new ArrayList<>();
         for (Row row : rows) {
             Event event = new Event(row.id(), row.type(), row.organizationId(), row.createdAt(),
                     json.readTree(row.payload()));
-            confirms.add(publish(row.id(), row.type(), json.writeValueAsString(event)));
+            confirms.add(publish(row, json.writeValueAsString(event)));
         }
         for (CorrelationData confirm : confirms) {
             await(confirm);
@@ -129,12 +130,15 @@ class OutboxRelay implements SmartLifecycle {
         return rows.size();
     }
 
-    private CorrelationData publish(UUID id, String type, String body) {
+    private CorrelationData publish(Row row, String body) {
         Message message = MessageBuilder.withBody(body.getBytes(StandardCharsets.UTF_8))
-                .setContentType("application/json").setMessageId(id.toString())
+                .setContentType("application/json").setMessageId(row.id().toString())
                 .setDeliveryMode(MessageDeliveryMode.PERSISTENT).build();
-        CorrelationData confirm = new CorrelationData(id.toString());
-        rabbit.send(EventTopology.EXCHANGE, type, message, confirm);
+        if (row.traceparent() != null) {
+            message.getMessageProperties().setHeader(TraceContexts.HEADER, row.traceparent());
+        }
+        CorrelationData confirm = new CorrelationData(row.id().toString());
+        rabbit.send(EventTopology.EXCHANGE, row.type(), message, confirm);
         return confirm;
     }
 

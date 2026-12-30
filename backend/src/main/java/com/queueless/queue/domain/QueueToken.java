@@ -338,6 +338,11 @@ public class QueueToken extends EditableEntity {
         return queuedAt;
     }
 
+    /** False when the person is called back after a skip, a hold or another room. */
+    public boolean isFirstCall() {
+        return calledAt != null && calledAt.equals(firstCalledAt);
+    }
+
     public Instant getCalledAt() {
         return calledAt;
     }

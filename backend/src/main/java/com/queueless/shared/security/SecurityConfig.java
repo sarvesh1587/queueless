@@ -21,6 +21,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -43,11 +44,12 @@ class SecurityConfig {
             HttpSecurity http,
             AccessTokens accessTokens,
             SessionDirectory sessions,
+            SecurityProperties properties,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
         return http
                 .cors(Customizer.withDefaults())
                 // Token in a readable cookie, echoed by the client in the X-XSRF-TOKEN header.
-                .csrf(csrf -> csrf.spa())
+                .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfCookie(properties)))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -58,7 +60,8 @@ class SecurityConfig {
                                 "/api/v1/directory/**", "/api/v1/public/**").permitAll()
                         // Waiting room screens have no login. Each subscription is checked on its own.
                         .requestMatchers("/api/ws").permitAll()
-                        .requestMatchers("/actuator/health/**").permitAll()
+                        // Answered only on the management port, which is not published.
+                        .requestMatchers("/actuator/health/**", "/actuator/prometheus").permitAll()
                         // Only served when API_DOCS_ENABLED is true.
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .anyRequest().authenticated())
@@ -70,6 +73,13 @@ class SecurityConfig {
                 .addFilterBefore(new SessionAuthenticationFilter(accessTokens, sessions, exceptionResolver),
                         UsernamePasswordAuthenticationFilter.class)
                 .build();
+    }
+
+    /** Takes Secure from the settings, because behind two proxies the request itself looks like plain HTTP. */
+    private static CookieCsrfTokenRepository csrfCookie(SecurityProperties properties) {
+        CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        repository.setCookieCustomizer(cookie -> cookie.secure(properties.cookieSecure()).sameSite("Lax"));
+        return repository;
     }
 
     @Bean

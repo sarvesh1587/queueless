@@ -14,6 +14,7 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties("queueless.security")
 public record SecurityProperties(
         @NotBlank String jwtSecret,
+        @NotBlank String dataEncryptionKey,
         @NotNull Duration accessTokenTtl,
         @NotNull Duration refreshTokenTtl,
         @NotNull Duration sessionMaxAge,
@@ -26,9 +27,15 @@ public record SecurityProperties(
         return jwtSecret != null && jwtSecret.getBytes(StandardCharsets.UTF_8).length >= 32;
     }
 
-    /** Keeps the secret out of logs and error reports. */
+    @AssertTrue(message = "DATA_ENCRYPTION_KEY must be at least 32 bytes long and differ from JWT_SECRET")
+    public boolean isDataEncryptionKeyUsable() {
+        return dataEncryptionKey != null && dataEncryptionKey.getBytes(StandardCharsets.UTF_8).length >= 32
+                && !dataEncryptionKey.equals(jwtSecret);
+    }
+
+    /** Keeps the secrets out of logs and error reports. */
     @Override
     public String toString() {
-        return "SecurityProperties[jwtSecret=***]";
+        return "SecurityProperties[masked]";
     }
 }

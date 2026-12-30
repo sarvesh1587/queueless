@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files: [alerts.yml]
+
+scrape_configs:
+  - job_name: backend
+    metrics_path: /actuator/prometheus
+    # Asks Docker's name server, so every instance is found when there are several.
+    dns_sd_configs:
+      - { names: [backend], type: A, port: 8081, refresh_interval: 15s }

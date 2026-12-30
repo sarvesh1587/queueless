@@ -8,10 +8,14 @@ import com.queueless.support.Browser;
 import com.queueless.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.web.server.LocalManagementPort;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ApiContractIT extends IntegrationTest {
 
@@ -19,6 +23,8 @@ class ApiContractIT extends IntegrationTest {
 
     @Autowired
     private JsonMapper json;
+    @LocalManagementPort
+    private int managementPort;
 
     /** The client's types are generated from this file. Run with -Dopenapi.update=true after changing an endpoint. */
     @Test
@@ -52,8 +58,10 @@ class ApiContractIT extends IntegrationTest {
 
     @Test
     void healthShowsNoDetails() throws Exception {
-        var health = newBrowser().get("/actuator/health/readiness").expectStatus(200);
-        assertThat(health.response().getContentAsString()).isEqualTo("{\"status\":\"UP\"}");
-        newBrowser().get("/actuator/env").expectStatus(401);
+        RestClient monitoring = RestClient.create("http://localhost:" + managementPort + "/actuator");
+        assertThat(monitoring.get().uri("/health/readiness").retrieve().body(String.class))
+                .isEqualTo("{\"status\":\"UP\"}");
+        assertThatThrownBy(() -> monitoring.get().uri("/env").retrieve().body(String.class))
+                .isInstanceOf(HttpClientErrorException.Unauthorized.class);
     }
 }

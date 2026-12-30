@@ -67,6 +67,10 @@ services:
       RABBITMQ_USER: ${RABBITMQ_USER}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?Run scripts/setup-env again}
+      TRACING_ENABLED: ${TRACING_ENABLED:-false}
+      TRACING_ENDPOINT: ${TRACING_ENDPOINT:-http://jaeger:4318/v1/traces}
+      TRACING_SAMPLE: ${TRACING_SAMPLE:-1.0}
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
       PUBLIC_URL: ${PUBLIC_URL:?}
@@ -106,7 +110,43 @@ services:
       backend: { condition: service_healthy }
     restart: unless-stopped
 
+  # The three below start only with: docker compose --profile monitoring up -d
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [monitoring]
+    volumes:
+      - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+    mem_limit: 256m
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    profiles: [monitoring]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/queueless.json
+    volumes:
+      - ./infra/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3001}:3000"]
+    mem_limit: 384m
+    restart: unless-stopped
+
+  # Keeps traces in memory only.
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    profiles: [monitoring]
+    ports: ["127.0.0.1:${JAEGER_PORT:-16686}:16686"]
+    mem_limit: 256m
+    restart: unless-stopped
+
 volumes:
   postgres-data:
+  prometheus-data:
   rabbitmq-data:
   captured-mail:

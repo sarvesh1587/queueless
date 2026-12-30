@@ -82,6 +82,8 @@ public abstract class IntegrationTest {
         // Tests start each job themselves.
         registry.add("JOBS_ENABLED", () -> "false");
         registry.add("JWT_SECRET", () -> "test-only-secret-that-is-long-enough-for-hs256");
+        registry.add("DATA_ENCRYPTION_KEY", () -> "test-only-encryption-key-that-is-long-enough");
+        registry.add("MANAGEMENT_PORT", () -> "0");
         registry.add("PUBLIC_URL", () -> "https://queueless.test");
         registry.add("MAIL_CAPTURE_DIR", MAIL::toString);
         registry.add("API_DOCS_ENABLED", () -> "true");
@@ -211,7 +213,8 @@ public abstract class IntegrationTest {
     }
 
     public UUID createUser(String email) {
-        return ownerDb.sql("INSERT INTO app_user (email, full_name, password_hash) VALUES (?, 'Test Person', ?) RETURNING id")
+        return ownerDb.sql("INSERT INTO app_user (email, full_name, password_hash, email_verified_at) "
+                        + "VALUES (?, 'Test Person', ?, now()) RETURNING id")
                 .params(email, SharedHash.get(passwordEncoder)).query(UUID.class).single();
     }
 

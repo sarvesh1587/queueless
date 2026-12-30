@@ -14,9 +14,11 @@ import com.queueless.auth.api.Accounts;
 import com.queueless.auth.domain.AppUser;
 import com.queueless.auth.domain.PasswordResetToken;
 import com.queueless.auth.domain.RoleAssignment;
+import com.queueless.auth.domain.UserSession;
 import com.queueless.auth.persistence.AppUserRepository;
 import com.queueless.auth.persistence.PasswordResetTokenRepository;
 import com.queueless.auth.persistence.RoleAssignmentRepository;
+import com.queueless.auth.persistence.UserSessionRepository;
 import com.queueless.organization.api.OrganizationActivated;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
@@ -33,16 +35,19 @@ class AccountsService implements Accounts, ActorNames {
     private final AppUserRepository users;
     private final RoleAssignmentRepository assignments;
     private final PasswordResetTokenRepository resetTokens;
+    private final UserSessionRepository sessions;
     private final PasswordEncoder passwords;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
     AccountsService(AppUserRepository users, RoleAssignmentRepository assignments,
-                    PasswordResetTokenRepository resetTokens, PasswordEncoder passwords,
+                    PasswordResetTokenRepository resetTokens, UserSessionRepository sessions,
+                    PasswordEncoder passwords,
                     ApplicationEventPublisher events, Clock clock) {
         this.users = users;
         this.assignments = assignments;
         this.resetTokens = resetTokens;
+        this.sessions = sessions;
         this.passwords = passwords;
         this.events = events;
         this.clock = clock;
@@ -59,13 +64,30 @@ class AccountsService implements Accounts, ActorNames {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public UUID findOrInvite(String email, String fullName, String phone, String hospitalName) {
-        return users.findByNormalizedEmail(AppUser.normalizeEmail(email)).map(AppUser::getId).orElseGet(() -> {
+        return users.findByNormalizedEmail(AppUser.normalizeEmail(email)).map(existing -> {
+            if (!existing.isEmailVerified()) {
+                handOver(existing.getId(), fullName, phone, hospitalName);
+            }
+            return existing.getId();
+        }).orElseGet(() -> {
             // Nobody knows this password. The owner sets a real one through the emailed link.
             AppUser user = users.saveAndFlush(
                     new AppUser(email, fullName, phone, passwords.encode(OpaqueToken.generate())));
             sendInvitation(user, hospitalName);
             return user.getId();
         });
+    }
+
+    /**
+     * Anyone can sign up with an address that is not theirs and wait for a hospital to give it a staff role. So whoever
+     * opened the account loses it, and only the owner of the mailbox can set the next password.
+     */
+    private void handOver(UUID userId, String fullName, String phone, String hospitalName) {
+        AppUser user = users.findForUpdate(userId).orElseThrow();
+        user.changePassword(passwords.encode(OpaqueToken.generate()));
+        user.updateProfile(fullName, phone);
+        sessions.revokeAll(userId, UserSession.RevokedReason.PASSWORD_RESET, clock.instant());
+        sendInvitation(user, hospitalName);
     }
 
     void sendInvitation(AppUser user, String hospitalName) {
@@ -102,7 +124,8 @@ class AccountsService implements Accounts, ActorNames {
     @Transactional(readOnly = true)
     public Map<UUID, Person> people(Collection<UUID> userIds) {
         return users.findAllById(userIds).stream().collect(Collectors.toMap(AppUser::getId,
-                user -> new Person(user.getId(), user.getFullName(), user.getEmail(), user.getPhone())));
+                user -> new Person(user.getId(), user.getFullName(), user.getEmail(), user.getPhone(),
+                        user.isEmailVerified())));
     }
 
     @Override

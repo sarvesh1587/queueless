@@ -20,6 +20,14 @@ PostgreSQL ignores row-level security for superusers and table owners. Migration
 - Spring's resource-server support is not used, because it turns off CSRF checks for any request carrying a token. That is right for an `Authorization` header and wrong for a cookie.
 - Passwords use BCrypt at strength 12. Five wrong passwords lock an account for 15 minutes. Redis counts attempts across instances, and PostgreSQL keeps its own count, so a Redis outage does not remove the lock.
 
+## Protecting accounts
+
+- **Confirming an email.** Sign-up works at once, but nothing about a visit is emailed until the person has followed the link we sent. The page waits for a click, because mail scanners open links too. A hospital may give a staff role to an address that already has an account. If nobody confirmed that address, the account may belong to a stranger who opened it in advance, so its password and sessions end and the owner of the mailbox gets an invitation.
+- **Accounts from before this rule** count as confirmed when they hold a staff role or once used an emailed link.
+- **Two-step sign-in** is optional and needs a confirmed email. The code is asked for only after the right password. A code works once, and wrong codes count towards the same lockout as wrong passwords. Ten recovery codes help when the phone is lost, and after that the platform admin can switch it off for a person.
+- **The two-step secret** has to be readable, so it is encrypted with AES-256-GCM instead of hashed. `DATA_ENCRYPTION_KEY` is kept outside the database, and the user's ID is authenticated with each value. Changing the key makes the stored secrets unreadable: codes from the app then fail. Recovery codes still work, and the platform admin can switch two-step sign-in off for a person.
+- **Names and phone numbers are not encrypted in their columns**, because reception searches by parts of them. Encrypt the disk and the backups instead.
+
 ## Differences from the approved plan
 
 | Plan | Built | Reason |
@@ -29,6 +37,7 @@ PostgreSQL ignores row-level security for superusers and table owners. Migration
 
 ## Known limits
 
-- Email addresses are not verified at sign-up.
+- Two-step sign-in is not required for any role.
+- Someone who has lost everything, including the platform admin's help, needs a change in the database: `DELETE FROM two_factor WHERE user_id = ...`.
 - Sign-up says when an email is already registered. Sign-in and password reset do not.
 - A password reset email that fails to send is logged and not retried. It does not go through the outbox, because the link would then be stored in readable form. The person can ask for another one.

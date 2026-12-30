@@ -39,6 +39,16 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Known vulnerabilities in libraries, unsafe settings and committed secrets
+        run: >
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.77.0 fs --scanners vuln,misconfig,secret
+          --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 /src
+
   stack:
     needs: [backend, frontend]
     runs-on: ubuntu-latest

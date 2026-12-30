@@ -1104,6 +1104,83 @@
         }
       }
     },
+    "/api/v1/me/two-factor/turn-off" : {
+      "post" : {
+        "tags" : [ "me-controller" ],
+        "operationId" : "turnOffTwoFactor",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TurnOffRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/me/two-factor/setup" : {
+      "post" : {
+        "tags" : [ "me-controller" ],
+        "operationId" : "setUpTwoFactor",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TwoFactorSetup"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/two-factor/confirm" : {
+      "post" : {
+        "tags" : [ "me-controller" ],
+        "operationId" : "confirmTwoFactor",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecoveryCodes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/tokens" : {
       "get" : {
         "tags" : [ "my-queue-controller" ],
@@ -1258,6 +1335,17 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/me/email-confirmation" : {
+      "post" : {
+        "tags" : [ "me-controller" ],
+        "operationId" : "sendConfirmation",
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
           }
         }
       }
@@ -1816,6 +1904,27 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/email/confirm" : {
+      "post" : {
+        "tags" : [ "auth-controller" ],
+        "operationId" : "confirmEmail",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VerifyEmailRequest"
               }
             }
           },
@@ -2969,6 +3078,24 @@
         }
       }
     },
+    "/api/v1/me/two-factor" : {
+      "get" : {
+        "tags" : [ "me-controller" ],
+        "operationId" : "twoFactor",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TwoFactorState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/queues" : {
       "get" : {
         "tags" : [ "my-queue-controller" ],
@@ -3339,6 +3466,26 @@
       "delete" : {
         "tags" : [ "waitlist-controller" ],
         "operationId" : "leave_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/platform/users/{id}/two-factor" : {
+      "delete" : {
+        "tags" : [ "staff-controller" ],
+        "operationId" : "turnOffTwoFactor_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -4136,6 +4283,68 @@
         },
         "required" : [ "contactName", "email", "hospitalName" ]
       },
+      "TurnOffRequest" : {
+        "type" : "object",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "code" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "code", "password" ]
+      },
+      "PasswordRequest" : {
+        "type" : "object",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "password" ]
+      },
+      "TwoFactorSetup" : {
+        "type" : "object",
+        "properties" : {
+          "secret" : {
+            "type" : "string"
+          },
+          "uri" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "secret", "uri" ]
+      },
+      "CodeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "code" ]
+      },
+      "RecoveryCodes" : {
+        "type" : "object",
+        "properties" : {
+          "recoveryCodes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "recoveryCodes" ]
+      },
       "JoinRequest" : {
         "type" : "object",
         "properties" : {
@@ -4637,9 +4846,26 @@
             "type" : "string",
             "maxLength" : 200,
             "minLength" : 0
+          },
+          "code" : {
+            "type" : "string",
+            "description" : "From the authenticator app, or a recovery code. Send it after the answer TWO_FACTOR_REQUIRED.",
+            "maxLength" : 40,
+            "minLength" : 0
           }
         },
         "required" : [ "email", "password" ]
+      },
+      "VerifyEmailRequest" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "token" ]
       },
       "BookRequest" : {
         "type" : "object",
@@ -4846,9 +5072,12 @@
           "status" : {
             "type" : "string",
             "enum" : [ "ACTIVE", "DISABLED" ]
+          },
+          "twoFactor" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "email", "fullName", "id", "status" ]
+        "required" : [ "email", "fullName", "id", "status", "twoFactor" ]
       },
       "OrganizationStatusRequest" : {
         "type" : "object",
@@ -4983,6 +5212,12 @@
           "email" : {
             "type" : "string"
           },
+          "emailVerified" : {
+            "type" : "boolean"
+          },
+          "twoFactor" : {
+            "type" : "boolean"
+          },
           "fullName" : {
             "type" : "string"
           },
@@ -5011,7 +5246,7 @@
             }
           }
         },
-        "required" : [ "contexts", "email", "fullName", "id", "permissions", "version" ]
+        "required" : [ "contexts", "email", "emailVerified", "fullName", "id", "permissions", "twoFactor", "version" ]
       },
       "UpdateDoctorRequest" : {
         "type" : "object",
@@ -5671,6 +5906,19 @@
           }
         },
         "required" : [ "code", "departmentName", "id", "queueName", "queuedAt", "status" ]
+      },
+      "TwoFactorState" : {
+        "type" : "object",
+        "properties" : {
+          "on" : {
+            "type" : "boolean"
+          },
+          "recoveryCodesLeft" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "on", "recoveryCodesLeft" ]
       },
       "LinePlace" : {
         "type" : "object",

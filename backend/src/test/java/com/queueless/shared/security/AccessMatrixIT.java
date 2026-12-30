@@ -127,6 +127,7 @@ class AccessMatrixIT extends IntegrationTest {
             GET    /platform/usage                          S
             GET    /platform/users?email=ab                 S
             PATCH  /platform/users/{nobody}/status          S      {"status":"ACTIVE"}
+            DELETE /platform/users/{nobody}/two-factor      S
             GET    /platform/organizations                  S
             PATCH  /platform/organizations/{nobody}/status  S      {"status":"ACTIVE","version":0}
             GET    /platform/settings                       S
@@ -138,7 +139,7 @@ class AccessMatrixIT extends IntegrationTest {
     /** Open to everyone, or to everyone who is signed in, and tested in their own classes. */
     private static final List<String> ELSEWHERE = List.of("/auth/", "/directory/", "/public/",
             "/organizations/applications", "/me ", "/me/context", "/me/hospitals", "/me/patient-links",
-            "/me/notifications");
+            "/me/notifications", "/me/two-factor", "/me/email-confirmation");
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")

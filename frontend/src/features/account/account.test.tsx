@@ -28,3 +28,36 @@ it('saves with the version that was shown, and explains a conflict', async () =>
     version: 3,
   })
 })
+
+it('turns two-step sign-in on and shows the recovery codes once', async () => {
+  let on = false
+  fakeServer({
+    'GET /me': () => ({ status: 200, body: person({ twoFactor: on }) }),
+    'GET /me/two-factor': () => ({ status: 200, body: { on, recoveryCodesLeft: 2 } }),
+    'POST /me/two-factor/setup': (body) =>
+      (body as { password: string }).password === 'correct horse'
+        ? { status: 200, body: { secret: 'ABCDEFGH', uri: 'otpauth://totp/QueueLess:asha?secret=ABCDEFGH' } }
+        : problem(422, 'PASSWORD_WRONG', 'The password is not correct.'),
+    'POST /me/two-factor/confirm': () => {
+      on = true
+      return { status: 200, body: { recoveryCodes: ['AAAA-BBBB', 'CCCC-DDDD'] } }
+    },
+  })
+  const { user } = renderApp('/account')
+  await user.click(await screen.findByRole('button', { name: 'Turn on two-step sign-in' }))
+  await user.type(await screen.findByLabelText('Password'), 'wrong')
+  await user.click(screen.getByRole('button', { name: 'Continue' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('The password is not correct.')
+  await user.clear(screen.getByLabelText('Password'))
+  await user.type(screen.getByLabelText('Password'), 'correct horse')
+  await user.click(screen.getByRole('button', { name: 'Continue' }))
+
+  expect(await screen.findByText('ABCD EFGH')).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: 'QR code for your authenticator app' })).toBeInTheDocument()
+  await user.type(screen.getByLabelText('Code'), '123456')
+  await user.click(screen.getByRole('button', { name: 'Confirm code' }))
+  expect(await screen.findByText('AAAA-BBBB')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'I have saved them' }))
+  expect(await screen.findByText('2 recovery codes left.')).toBeInTheDocument()
+  expect(screen.queryByText('AAAA-BBBB')).not.toBeInTheDocument()
+})

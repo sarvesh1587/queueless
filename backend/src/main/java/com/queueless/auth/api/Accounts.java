@@ -8,7 +8,12 @@ import java.util.UUID;
 /** What other modules may ask of the identity tables, which only the auth module reads. */
 public interface Accounts {
 
-    record Person(UUID id, String fullName, String email, String phone) {
+    record Person(UUID id, String fullName, String email, String phone, boolean emailVerified) {
+
+        /** Where messages may go. Empty until the person has shown that the address is theirs. */
+        public String reachableEmail() {
+            return emailVerified ? email : null;
+        }
 
         @Override
         public String toString() {
@@ -16,7 +21,10 @@ public interface Accounts {
         }
     }
 
-    /** The account with this email, or a new one whose owner is emailed a link to choose a password. */
+    /**
+     * The account with this email, or a new one whose owner is emailed a link to choose a password. An account whose
+     * email nobody confirmed is handed over in the same way, because a stranger may have opened it in advance.
+     */
     UUID findOrInvite(String email, String fullName, String phone, String hospitalName);
 
     /** Does nothing when the person already has the role there. */

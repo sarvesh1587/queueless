@@ -85,6 +85,10 @@ class SampleHospital implements ApplicationRunner {
                 ON CONFLICT (slug) DO NOTHING RETURNING id
                 """).param(SLUG).query(UUID.class).optional().orElse(null));
         if (hospital == null) {
+            // Created before addresses had to be confirmed. Nobody can open mail for these invented ones.
+            transaction.executeWithoutResult(status -> jdbc.sql("""
+                    UPDATE app_user SET email_verified_at = now() WHERE email LIKE ? AND email_verified_at IS NULL
+                    """).param("%" + DOMAIN).update());
             return;
         }
         TenantContext.callAs(hospital, () -> transaction.execute(status -> {
@@ -148,7 +152,8 @@ class SampleHospital implements ApplicationRunner {
     }
 
     private UUID account(String hash, String login, String name) {
-        return insert("INSERT INTO app_user (email, full_name, password_hash) VALUES (?, ?, ?)", login + DOMAIN, name, hash);
+        return insert("INSERT INTO app_user (email, full_name, password_hash, email_verified_at) VALUES (?, ?, ?, now())",
+                login + DOMAIN, name, hash);
     }
 
     private UUID person(UUID org, String hash, String login, String name, String role, UUID branch) {

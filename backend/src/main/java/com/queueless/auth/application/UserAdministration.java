@@ -23,12 +23,15 @@ public class UserAdministration {
 
     private final AppUserRepository users;
     private final UserSessionRepository sessions;
+    private final TwoFactorService twoFactor;
     private final AuditRecorder audit;
     private final Clock clock;
 
-    UserAdministration(AppUserRepository users, UserSessionRepository sessions, AuditRecorder audit, Clock clock) {
+    UserAdministration(AppUserRepository users, UserSessionRepository sessions, TwoFactorService twoFactor,
+                       AuditRecorder audit, Clock clock) {
         this.users = users;
         this.sessions = sessions;
+        this.twoFactor = twoFactor;
         this.audit = audit;
         this.clock = clock;
     }
@@ -36,6 +39,18 @@ public class UserAdministration {
     @Transactional(readOnly = true)
     public List<AppUser> find(String email) {
         return users.findByNormalizedEmail(AppUser.normalizeEmail(email)).stream().toList();
+    }
+
+    /** For someone who lost both the phone and the recovery codes. The password is still needed to sign in. */
+    @Transactional
+    public void turnOffTwoFactor(CurrentUser admin, UUID userId) {
+        users.findById(userId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        twoFactor.remove(userId);
+        audit.record(admin.userId(), "TWO_FACTOR_RESET", "USER", userId);
+    }
+
+    public boolean hasTwoFactor(AppUser user) {
+        return twoFactor.isOn(user.getId());
     }
 
     @Transactional

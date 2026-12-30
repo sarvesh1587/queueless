@@ -61,11 +61,8 @@ class StaffController {
     record UrgencyRightRequest(@NotNull Boolean canSetUrgency) {
     }
 
-    @Schema(requiredProperties = {"id", "fullName", "email", "status"})
-    record AccountResponse(UUID id, String fullName, String email, AppUser.Status status) {
-        static AccountResponse of(AppUser user) {
-            return new AccountResponse(user.getId(), user.getFullName(), user.getEmail(), user.getStatus());
-        }
+    @Schema(requiredProperties = {"id", "fullName", "email", "status", "twoFactor"})
+    record AccountResponse(UUID id, String fullName, String email, AppUser.Status status, boolean twoFactor) {
     }
 
     record AccountStatusRequest(@NotNull AppUser.Status status) {
@@ -103,12 +100,23 @@ class StaffController {
 
     @GetMapping("/platform/users")
     List<AccountResponse> findAccounts(@RequestParam @NotBlank String email) {
-        return administration.find(email).stream().map(AccountResponse::of).toList();
+        return administration.find(email).stream().map(this::toAccount).toList();
     }
 
     @PatchMapping("/platform/users/{id}/status")
     AccountResponse changeAccount(@AuthenticationPrincipal CurrentUser admin, @PathVariable UUID id,
                                   @Valid @RequestBody AccountStatusRequest body) {
-        return AccountResponse.of(administration.changeStatus(admin, id, body.status()));
+        return toAccount(administration.changeStatus(admin, id, body.status()));
+    }
+
+    @DeleteMapping("/platform/users/{id}/two-factor")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void turnOffTwoFactor(@AuthenticationPrincipal CurrentUser admin, @PathVariable UUID id) {
+        administration.turnOffTwoFactor(admin, id);
+    }
+
+    private AccountResponse toAccount(AppUser user) {
+        return new AccountResponse(user.getId(), user.getFullName(), user.getEmail(), user.getStatus(),
+                administration.hasTwoFactor(user));
     }
 }

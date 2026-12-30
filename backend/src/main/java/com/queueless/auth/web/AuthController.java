@@ -1,6 +1,7 @@
 package com.queueless.auth.web;
 
 import com.queueless.auth.application.AccountService;
+import com.queueless.auth.application.EmailVerificationService;
 import com.queueless.auth.application.IssuedTokens;
 import com.queueless.auth.application.PasswordResetService;
 import com.queueless.auth.application.SessionService;
@@ -10,6 +11,7 @@ import com.queueless.shared.error.ErrorCode;
 import com.queueless.shared.security.SessionCookies;
 import com.queueless.shared.web.Phones;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -35,13 +37,15 @@ class AuthController {
     private final AccountService accounts;
     private final SessionService sessions;
     private final PasswordResetService passwordResets;
+    private final EmailVerificationService verification;
     private final SessionCookies cookies;
 
     AuthController(AccountService accounts, SessionService sessions, PasswordResetService passwordResets,
-                   SessionCookies cookies) {
+                   EmailVerificationService verification, SessionCookies cookies) {
         this.accounts = accounts;
         this.sessions = sessions;
         this.passwordResets = passwordResets;
+        this.verification = verification;
         this.cookies = cookies;
     }
 
@@ -52,7 +56,13 @@ class AuthController {
             @NotBlank @AcceptablePassword String password) {
     }
 
-    record LoginRequest(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 200) String password) {
+    record LoginRequest(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 200) String password,
+                        @Schema(description = "From the authenticator app, or a recovery code. Send it after the "
+                                + "answer TWO_FACTOR_REQUIRED.")
+                        @Size(max = 40) String code) {
+    }
+
+    record VerifyEmailRequest(@NotBlank @Size(max = 200) String token) {
     }
 
     record ForgotPasswordRequest(@NotBlank @Email @Size(max = 254) String email) {
@@ -77,7 +87,7 @@ class AuthController {
 
     @PostMapping("/login")
     void login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
-        write(response, accounts.signIn(body.email(), body.password(), request.getRemoteAddr()));
+        write(response, accounts.signIn(body.email(), body.password(), body.code(), request.getRemoteAddr()));
     }
 
     @PostMapping("/refresh")
@@ -107,6 +117,11 @@ class AuthController {
     @PostMapping("/password/reset")
     void resetPassword(@Valid @RequestBody ResetPasswordRequest body) {
         passwordResets.reset(body.token(), body.password());
+    }
+
+    @PostMapping("/email/confirm")
+    void confirmEmail(@Valid @RequestBody VerifyEmailRequest body) {
+        verification.verify(body.token());
     }
 
     private void write(HttpServletResponse response, IssuedTokens tokens) {

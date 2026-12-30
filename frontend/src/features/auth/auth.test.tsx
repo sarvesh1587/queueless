@@ -49,6 +49,66 @@ describe('signing in', () => {
   })
 })
 
+describe('two-step sign-in', () => {
+  it('asks for a code after the password and sends all three together', async () => {
+    let signedIn = false
+    const server = fakeServer({
+      ...signedOut,
+      'GET /me': () => (signedIn ? { status: 200, body: person() } : signedOut['GET /me']()),
+      'POST /auth/login': (body) => {
+        const { code } = body as { code?: string }
+        if (!code) return problem(401, 'TWO_FACTOR_REQUIRED', 'Enter the code from your authenticator app.')
+        if (code !== '123456') return problem(422, 'TWO_FACTOR_INVALID', 'This code is wrong or was already used.')
+        signedIn = true
+        return { status: 204 }
+      },
+    })
+    const { user } = renderApp('/account')
+    await user.type(await screen.findByLabelText('Email'), 'asha@example.com')
+    await user.type(screen.getByLabelText('Password'), 'correct horse')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    const code = await screen.findByLabelText('Code')
+    expect(code).toHaveValue('')
+    await user.type(code, '999999')
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('wrong or was already used')
+    await user.clear(code)
+    await user.type(code, '123456')
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(await screen.findByRole('heading', { name: 'Account' })).toBeInTheDocument()
+    expect(server.calls.findLast((call) => call.route === 'POST /auth/login')?.body).toEqual({
+      email: 'asha@example.com',
+      password: 'correct horse',
+      code: '123456',
+    })
+  })
+})
+
+describe('confirming an email', () => {
+  it('waits for a click, so a mail scanner cannot use up the link', async () => {
+    window.history.replaceState(null, '', '/confirm-email#token=secret-token')
+    const server = fakeServer({ ...signedOut, 'POST /auth/email/confirm': () => ({ status: 204 }) })
+    const { user } = renderApp('/confirm-email')
+    const confirm = await screen.findByRole('button', { name: 'Confirm this address' })
+    expect(server.countOf('POST /auth/email/confirm')).toBe(0)
+    expect(window.location.hash).toBe('')
+    await user.click(confirm)
+    expect(await screen.findByRole('heading', { name: 'Email confirmed' })).toBeInTheDocument()
+    expect(server.calls.find((call) => call.route === 'POST /auth/email/confirm')?.body).toEqual({ token: 'secret-token' })
+  })
+
+  it('reminds a signed-in person and sends another link', async () => {
+    const server = fakeServer({
+      'GET /me': () => ({ status: 200, body: person({ emailVerified: false }) }),
+      'POST /me/email-confirmation': () => ({ status: 202 }),
+    })
+    const { user } = renderApp('/account')
+    await user.click(await screen.findByRole('button', { name: 'Send a new link' }))
+    await waitFor(() => expect(server.countOf('POST /me/email-confirmation')).toBe(1))
+    expect(screen.getByRole('button', { name: 'Turn on two-step sign-in' })).toBeDisabled()
+  })
+})
+
 describe('registering', () => {
   it('puts server messages next to their fields', async () => {
     fakeServer({

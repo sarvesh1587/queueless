@@ -1,0 +1,7 @@
+# Two instances of the backend behind the same nginx, to show that none of them holds state of its own:
+#   docker compose -f compose.yaml -f compose.scale.yaml up -d --wait
+services:
+  backend:
+    # Two containers cannot share one port of this computer. Nginx still reaches both.
+    ports: !reset []
+    deploy: { replicas: 2 }

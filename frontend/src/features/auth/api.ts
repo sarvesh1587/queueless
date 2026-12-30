@@ -65,6 +65,14 @@ export function useSwitchContext() {
   })
 }
 
+export function useConfirmEmail() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (token: string) => api.post('/auth/email/confirm', { token }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: meKey }),
+  })
+}
+
 export function useForgotPassword() {
   return useMutation({ mutationFn: (email: string) => api.post('/auth/password/forgot', { email }) })
 }

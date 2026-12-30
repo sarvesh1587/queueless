@@ -57,8 +57,23 @@ server:
   forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
 
 management:
-  endpoints.web.exposure.include: health
+  # A port of its own, so that metrics can never be reached through the public one.
+  server.port: ${MANAGEMENT_PORT:8081}
+  endpoints.web.exposure.include: health, prometheus
   endpoint.health.probes.enabled: true
+  metrics.distribution.percentiles-histogram.http.server.requests: true
+  tracing:
+    # The share of requests to record. Lower it when there are many.
+    sampling.probability: ${TRACING_SAMPLE:1.0}
+    # Without a collector, trace IDs still appear in the logs, and nothing is sent.
+    export.otlp.enabled: ${TRACING_ENABLED:false}
+  opentelemetry.tracing.export.otlp.endpoint: ${TRACING_ENDPOINT:http://localhost:4318/v1/traces}
+  # Metrics are collected by Prometheus and logs stay on the console, so OTLP carries neither.
+  otlp.metrics.export.enabled: false
+  logging.export.otlp.enabled: false
+  observations.enable:
+    # One span for each security filter would bury the interesting ones.
+    spring.security: false
   health:
     # Neither outage stops the application from serving requests.
     redis.enabled: false
@@ -72,6 +87,8 @@ springdoc:
 queueless:
   security:
     jwt-secret: ${JWT_SECRET}
+    # Encrypts the secrets that have to be read back. With another key, the codes of authenticator apps stop working.
+    data-encryption-key: ${DATA_ENCRYPTION_KEY}
     access-token-ttl: 10m
     refresh-token-ttl: 7d
     session-max-age: 30d
