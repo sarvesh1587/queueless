@@ -25,6 +25,30 @@ Under the surface:
 - **Easy to watch.** Metrics, a dashboard, alert rules and traces that follow a request through RabbitMQ.
 - **Separate hospitals.** Four independent layers keep one hospital's data from another, and a test calls every endpoint as every role and as another hospital.
 
+## Screens
+
+All data below belongs to the invented sample hospital. No real patient appears.
+
+**Reception: the live board of every queue**
+
+![Reception board with three queues, the token now with each doctor and the people waiting](docs/screenshots/reception.png)
+
+| The patient's phone | The doctor's own queue |
+| --- | --- |
+| <img src="docs/screenshots/patient.png" alt="Patient view with token A-13, four people ahead and an estimated wait of 40 to 75 minutes" width="260"> | <img src="docs/screenshots/doctor.png" alt="Doctor view with the numbers of the day and the next patients" width="520"> |
+
+**Waiting room screen: tokens and rooms, never a name**
+
+![Waiting room screen with the token now served in three rooms](docs/screenshots/waiting-room.png)
+
+**Reports**
+
+![Reports with waiting times, missed visits and charts for the last seven days](docs/screenshots/reports.png)
+
+**Sign-in**
+
+![Sign-in page](docs/screenshots/sign-in.png)
+
 ## Technology
 
 Java 21, Spring Boot 4.2, PostgreSQL 18, Redis 8, RabbitMQ 4.4, React 19, TypeScript, Vite, Tailwind CSS, Docker Compose, GitHub Actions. One application with strict module borders, not microservices: [Architecture](docs/architecture.md).
