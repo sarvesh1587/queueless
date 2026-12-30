@@ -1,0 +1,27 @@
+# Added on top of compose.yaml on the server. Only Caddy is reachable from outside: ports 80 and 443.
+services:
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      SITE_HOST: ${SITE_HOST:?Run deploy/server-deploy.sh}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      frontend: { condition: service_started }
+    restart: unless-stopped
+
+  frontend:
+    ports: !override ["127.0.0.1:${WEB_PORT:-3000}:8080"]
+    volumes:
+      - ./deploy/nginx-real-ip.conf:/etc/nginx/conf.d/00-real-ip.conf:ro
+
+  backend:
+    # A small server needs longer to start than a laptop, above all on the first start.
+    healthcheck:
+      start_period: 5m
+
+volumes:
+  # Holds the certificate. Losing it on every deployment would run into Let's Encrypt's weekly limit.
+  caddy-data:
