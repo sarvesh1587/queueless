@@ -1,0 +1,13 @@
+# The only part of the stack that the internet can reach. Gets and renews its own certificate from Let's Encrypt.
+{
+	servers {
+		# HTTP/3 uses UDP, which the firewall does not let through.
+		protocols h1 h2
+	}
+}
+
+{$SITE_HOST} {
+	encode
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy frontend:8080
+}
